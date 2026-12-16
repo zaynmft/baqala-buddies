@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Baqala Buddies</title>
-<meta name="description" content="An online co-op grapple game for 1 to 4 players, set in frozen and fiery Dubai.">
+<meta name="description" content="An online co-op grapple game for 1 to 4 players, set across a Dubai gone wild.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'><path fill='%231d1b1a' d='M1 0h6v8H1z'/><path fill='%23e23d3d' d='M2 1h4v6H2z'/><path fill='%23fff4dc' d='M2 3h4v2H2z'/></svg>">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -17,7 +17,7 @@
     <h1 class="sign">BAQALA<br>BUDDIES</h1>
     <canvas id="homeShelf" width="220" height="52"></canvas>
     <div class="counter">
-      <p class="lead">The freezer is stuck open, the grill is out of control, and four snacks have to cross Dubai together.</p>
+      <p class="lead">The freezer is stuck open, the grill is out of control, the power is out, and four snacks have to cross Dubai together.</p>
       <label for="name">Your name</label>
       <input id="name" maxlength="12" autocomplete="off" placeholder="Type a name">
       <button id="create" class="btn red big">Open a new room</button>
@@ -47,8 +47,8 @@
     </section>
     <section class="panel levels">
       <header><h2>Pick a level</h2></header>
-      <div class="world snow"><h3>The Big Freeze</h3><ol id="w0"></ol></div>
-      <div class="world fire"><h3>The Big Grill</h3><ol id="w1" start="6"></ol></div>
+      <div id="tabs" class="tabs"></div>
+      <div id="world" class="world"><h3 id="worldName"></h3><ol id="w0"></ol></div>
     </section>
   </div>
 </main>
@@ -64,11 +64,11 @@
 
 <div id="hud" class="hidden">
   <div class="left"><b id="hudLv"></b><span id="hudTime"></span></div>
-  <div class="right"><span id="hudCoins"></span><span id="hudSolo"></span><span id="hudPing"></span><button id="mute" class="btn small">Sound on</button><button id="menu" class="btn small">Menu</button></div>
+  <div class="right"><span id="hudCoins"></span><span id="hudSolo"></span><span id="hudPing"></span><button id="zout" class="btn small" aria-label="Zoom out">-</button><button id="zin" class="btn small" aria-label="Zoom in">+</button><button id="mute" class="btn small">Sound on</button><button id="menu" class="btn small">Menu</button></div>
 </div>
 <div id="hold" class="hold hidden"><span></span><i></i></div>
 <div id="note" class="note" role="status"></div>
-<div id="card" class="card hidden"><small id="cardNo"></small><strong id="cardName"></strong><em id="cardPlace"></em><span id="cardAr" lang="ar" dir="rtl"></span></div>
+<div id="card" class="card hidden"><small id="cardNo"></small><strong id="cardName"></strong><em id="cardPlace"></em><span id="cardAr" lang="ar" dir="rtl"></span><b id="cardTwist" class="hidden"></b></div>
 
 <div id="pause" class="overlay hidden">
   <div class="panel help">
@@ -79,15 +79,19 @@
       <dt>Click, or J</dt><dd>Hold to grapple. The mouse aims, J aims for you</dd>
       <dt>W and S</dt><dd>On a rope: reel in, let out</dd>
       <dt>Right click, or K</dt><dd>Your snack's power</dd>
+      <dt>Monsters</dt><dd>Jump on their heads. Or grapple one: it follows your mouse while you hold, and flies off when you let go</dd>
+      <dt>Goat rodeo levels</dt><dd>Jump on a goat to ride it. It never stops. Space jumps, E gets off</dd>
+      <dt>Karak levels</dt><dd>Bring the cup to every flag. It heats up while you hold it, so press K to throw it to a friend, or S and K to put it down</dd>
+      <dt>Mouse wheel, or - and +</dt><dd>Zoom out and in. M shows the widest view</dd>
       <dt>Boss fights</dt><dd>Right click or K fires your weapon. Shift uses your power</dd>
-      <dt>E</dt><dd>Swap snack at a machine, or weapon at the boss rack</dd>
+      <dt>E</dt><dd>Pull a lever, swap snack at a machine, or swap weapon at the boss rack</dd>
       <dt>Tab</dt><dd>Playing solo: switch between your two snacks</dd>
       <dt>F</dt><dd>Ping a spot for your team</dd>
       <dt>1 2 3 4</dt><dd>Emotes</dd>
       <dt>Hold Q</dt><dd>Go back to the checkpoint</dd>
       <dt>Hold R</dt><dd>Send everyone to the checkpoint</dd>
     </dl>
-    <div class="row"><button id="toLobby" class="btn">Back to room</button><button id="quit" class="btn">Leave game</button></div>
+    <div class="row"><button id="lockBtn" class="btn"></button><button id="toLobby" class="btn">Back to room</button><button id="quit" class="btn">Leave game</button></div>
   </div>
 </div>
 
@@ -95,7 +99,7 @@
   <div class="armory">
     <header><h2>Choose your weapon</h2><span id="armWait" role="status"></span></header>
     <div id="guns" class="guns"></div>
-    <p class="tips"><b>Ways to win:</b> shoot it, hit both glowing weak spots at the same time, rope both rings and reel in to topple it, or ring both bells together.</p>
+    <p class="tips"><b>Ways to win:</b> shoot it, hit both glowing weak spots at the same time, rope both rings and reel in to topple it, ring both bells together, or rope a monster and throw it.</p>
   </div>
 </div>
 
