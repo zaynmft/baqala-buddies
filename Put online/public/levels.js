@@ -326,13 +326,147 @@
     }
   };
 
+  const ONE = {
+    leap(b, x, o) {
+      const L = 9, n = o.hooks.length, end = o.hooks[n - 1][0] + (o.tail || 6), g = o.ice ? 2 : 1;
+      b.ground(x, L, g); b.ground(x + L + end, 4, g); water(b, x + L, end, F + 3);
+      o.hooks.forEach((h, i) => i % 2 ? b.add('crumbles', { x: x + L + h[0], y: h[1] }) : b.hook(x + L + h[0], h[1]));
+      return L + end + 4;
+    },
+    wall(b, x, o) {
+      const L = 11, g = o.ice ? 2 : 1;
+      b.ground(x, L, g); b.ground(x + L, 5, g, F - o.h); b.ground(x + L + 5, 5, g); b.hook(x + L - 4, F - o.h - 3);
+      return L + 10;
+    },
+    split(b, x, o) {
+      const L = 9, st = 11, w = L + o.n * st + 4;
+      b.ground(x, w); b.fill(x + L, 0, o.n * st, 16);
+      for (let k = 0; k < o.n; k++) {
+        const s = x + L + k * st, p = b.add('plates', { x: s + 1, y: F, w: 2, tm: o.jets ? 84 : 72 });
+        b.add('doors', { x: s + 8, y: 16, w: 1, h: 4, src: ['P' + p] });
+        if (o.jets) b.add('jets', { x: s + 5, y: F, h: 4, per: 130, on: 55, ph: k * 40 });
+      }
+      return w;
+    },
+    freeze(b, x, o) {
+      const L = 8, A = o.a, I = 6, B2 = o.b, w = L + A + I + B2 + 7, z = o.jets && o.jets.length ? 1.6 : 1.4, tm = n => Math.round((n + 5) * 8.4 * z - o.hold);
+      b.ground(x, L); b.ground(x + L + A, I); b.ground(x + L + A + I + B2, 7); water(b, x + L, A, F + 1); water(b, x + L + A + I, B2, F + 1);
+      const p0 = b.add('plates', { x: x + 5, y: F, w: 2, tm: tm(A) }), p1 = b.add('plates', { x: x + L + A + 2, y: F, w: 2, tm: tm(B2) });
+      b.add('freezes', { x: x + L, y: F, w: A, src: ['P' + p0], hold: o.hold }); b.add('freezes', { x: x + L + A + I, y: F, w: B2, src: ['P' + p1], hold: o.hold });
+      for (const j of o.jets || []) b.add('jets', { x: x + L + j[0], y: F, h: 5, per: 120, on: 50, ph: j[1] });
+      return w;
+    },
+    crate(b, x, o) {
+      const L = 8, G = o.gap, c = x + L + 3 + G;
+      b.ground(x, L + 3); water(b, x + L + 3, G, F + 3); b.ground(c, 20); b.hook(x + L + 3 + Math.floor(G / 2), 12);
+      b.add('crates', { x: c + 4, y: F });
+      const p = b.add('plates', { x: c + 9, y: F, w: 2 });
+      b.fill(c + 15, 0, 1, 16); b.add('doors', { x: c + 15, y: 16, w: 1, h: 4, src: ['P' + p] });
+      return L + 3 + G + 20;
+    },
+    melt(b, x, o) {
+      const w = 34;
+      b.ground(x, w);
+      for (const q of [10, 24]) { b.fill(x + q, 0, 1, 15); b.add('ices', { x: x + q, y: 15, w: 1, h: 5, net: o.net }); }
+      for (const [q, ph] of [[15, 25], [20, 0], [28, 55]]) b.add('jets', { x: x + q, y: F, h: 5, per: 110, on: 50, ph });
+      return w;
+    },
+    glide(b, x, o) {
+      const L = 12, span = o.gap + 4, at = span < 22 ? [4, span - 7] : [4, (span - 1) >> 1, span - 5];
+      b.ground(x, L); b.ground(x + 16 + o.gap, 5); water(b, x + L, span);
+      for (const q of at) b.add('crumbles', { x: x + L + q, y: 12 });
+      for (const j of o.jets || []) { b.fill(x + 16 + j[0], F + 1, 1, 9); b.add('jets', { x: x + 16 + j[0], y: F + 1, h: 3, per: 100, on: 45, ph: j[2] }); }
+      return 16 + o.gap + 5;
+    },
+    cord(b, x, o) {
+      b.ground(x, 8); water(b, x + 8, 7); b.ground(x + 15, 15);
+      const c0 = b.add('cords', { x: x + 9, y: 13, tm: 330 }); b.hook(x + 13, 12);
+      b.fill(x + 18, 0, 1, 16); b.add('doors', { x: x + 18, y: 16, w: 1, h: 4, src: ['K' + c0] });
+      if (o.jets) b.add('jets', { x: x + 20, y: F, h: 5, per: 120, on: 55, ph: 0 });
+      return 30;
+    },
+    shaft(b, x, o) {
+      const W = 14, bx = x + 9;
+      b.ground(x, 8 + W + 12); b.fill(x + 8, 0, 1, 15); b.fill(x + 8 + W, 4, 1, 16); b.fill(x + 9 + W, 4, 3, 1);
+      b.fill(bx, 16, 4, 1, 9); b.fill(bx + 9, 13, 4, 1, 9); b.hook(bx + 6, 11); b.fill(bx, 9, 5, 1); b.fill(bx + 8, 9, 5, 1);
+      const c0 = b.add('cords', { x: bx + 10, y: 10, tm: 540 });
+      b.add('doors', { x: bx + 5, y: 9, w: 3, h: 1, src: ['K' + c0] }); b.hook(bx + 6, 5); b.hook(bx + 10, 1);
+      b.add('lavas', { x0: bx, x1: x + 8 + W, trig: x + 12, y0: 26, y1: 5, sp: o.sp, cp: b.d.cps.length - 1 });
+      return 8 + W + 12;
+    },
+    weigh(b, x, o) {
+      const w = 32;
+      b.ground(x, 19); b.ground(x + 19, 3, 1, F + 2); b.ground(x + 22, w - 22); b.fill(x + 13, 13, 2, 7); b.hook(x + 9, 10);
+      const p = b.add('plates', { x: x + 19, y: F + 2, w: 3, tm: o.jet ? 170 : 110 });
+      b.fill(x + 26, 0, 1, 16); b.add('doors', { x: x + 26, y: 16, w: 1, h: 4, src: ['P' + p] });
+      if (o.jet) b.add('jets', { x: x + 24, y: F, h: 5, per: 120, on: 50, ph: 0 });
+      return w;
+    },
+    laser(b, x, o) {
+      const len = o.n * 9 + 2, w = 8 + len + (o.pit ? 13 : 5);
+      b.ground(x, w); b.fill(x + 8, 0, len, 14);
+      for (let k = 0; k < o.n; k++) {
+        b.add('lasers', { x: x + 13 + k * 9, y: 14, dx: 0, dy: 1, per: 120 - k * 8, on: 66, ph: k * 37 });
+        if (o.gates) { b.add('levers', { x: x + 15 + k * 9, y: F - 1 }); b.add('blocks', { x: x + 18 + k * 9, y: 14, w: 1, h: 6, c: k % 2 }); }
+      }
+      if (o.pit) {
+        const q = x + 8 + len, p = (b.fill(q + 2, F, 3, 2, 0), b.add('plates', { x: q + 2, y: F + 2, w: 3, tm: 110 }));
+        b.fill(q + 8, 0, 1, 16); b.add('doors', { x: q + 8, y: 16, w: 1, h: 4, src: ['P' + p] });
+      }
+      return w;
+    },
+    portal(b, x, o) {
+      const g = o.gap, w = SEC.portal(b, x, { ...o, beam: null });
+      for (const z of o.beam || []) b.add('lasers', { x: x + 21 + z, y: 0, dx: 0, dy: 1, per: 150, on: 70, ph: 0 });
+      return w;
+    },
+    fan(b, x, o) {
+      const i = b.d.plates.length, w = SEC.fan(b, x, o); b.d.plates[i].tm = 260; return w;
+    },
+    scale(b, x, o) {
+      b.ground(x, 8); b.ground(x + 11, 3); b.ground(x + 17, 13); water(b, x + 8, 3, F + 4); water(b, x + 14, 3, F + 4);
+      b.fill(x + 17, 14, 7, 6); b.hook(x + 13, 11);
+      if (o.jet) b.add('jets', { x: x + 26, y: F, h: 4, per: 110, on: 45, ph: 0 });
+      return 30;
+    },
+    vault(b, x, o) {
+      const L = 9, st = 11, w = L + o.n * st + 4;
+      b.ground(x, w); b.fill(x + L, 0, o.n * st, 16);
+      for (let k = 0; k < o.n; k++) {
+        const s = x + L + k * st;
+        b.add('lasers', { x: s + 2, y: 15, dx: 0, dy: 1, per: 130, on: 72, ph: k * 45 });
+        b.add('levers', { x: s + 5, y: F - 1 }); b.add('blocks', { x: s + 8, y: 16, w: 1, h: 4, c: k % 2 });
+        if (o.jets) b.add('jets', { x: s + 10, y: F, h: 4, per: 130, on: 50, ph: k * 40 });
+      }
+      return w;
+    },
+    post(b, x, o) {
+      const w = 32;
+      b.ground(x, w); b.add('foes', { k: 0, x: x + 9, y: F, x0: x + 7, x1: x + 11, re: 400 });
+      b.fill(x + 17, 5, 8, 7); b.fill(x + 18, 6, 6, 5, 0);
+      b.add('portals', { a: { x: x + 13, y: F, nx: 0, ny: -1 }, b: { x: x + 17, y: 8, nx: 1, ny: 0 } });
+      const p = b.add('plates', { x: x + 18, y: 11, w: 6, tm: o.jet ? 330 : 260 });
+      b.fill(x + 26, 0, 1, 16); b.add('doors', { x: x + 26, y: 16, w: 1, h: 4, src: ['P' + p] });
+      if (o.jet) b.add('jets', { x: x + 22, y: F, h: 5, per: 110, on: 50, ph: 0 });
+      return w;
+    },
+    boss(b, x, o) { const i = b.d.cords.length, w = SEC.boss(b, x, o); b.d.cords.slice(i).forEach(q => { q.tm = 420; }); return w; }
+  };
+  const ONESIGN = {
+    split: 'The plate opens the door for a moment. Run!', wall: 'Too high to jump? Grab the block and swing up.', leap: 'Burnt blocks crumble once you grab them. Keep moving.', freeze: 'The plate freezes the water for a moment. Run!',
+    den: 'Jump on monsters or use your ability. Spikes need a full gauge.', cord: 'Grapple the bell and reel in. The door shuts again soon.', crate: 'Rope the crate and drag it onto the plate.', melt: 'Hold right click until the gauge is full, then let go. Ice does not like that.',
+    glide: 'Burnt blocks again. Do not hang around.', shaft: 'The chilli oil rises once you climb in. Ring the bell, then climb.', weigh: 'Touch the plate in the pit, then run for the door.', vault: 'Wait for the laser to blink off. Levers swap the striped walls.',
+    flip: 'Grapple the boxes above you in mid-air to swap the floor.', laser: 'The lasers blink. Go when they are off.', portal: 'The faster you go in, the faster you come out. Watch the lasers.', fan: 'The plate turns on the fan for a few seconds.', scale: 'Too high to jump? Grab the block and swing up.', post: 'Go through the portal, touch the plate, then get out before the door shuts.'
+  };
+  const ONECOIN = { split: c => [c[0] - 3, 17], vault: c => [c[0] === 12 ? 15 : c[0] + 3, 17], melt: () => [17, 17], glide: c => [c[0], 15], post: () => [21, 9], cord: c => c };
+
   const LEVELS = [
     {
       name: 'The Freezer Door', place: 'Corner baqala, Satwa', ar: 'بقالة السطوة', era: 'then and now', world: 0, scene: 'baqala', par: [150, 4, 34],
       secs: [
         ['swing', { gap: 9, hooks: [[4, 14]], coin: [[12, 17]], sign: 'Click or press J near a ring block to grapple. Jump to let go.' }],
         ['split', { n: 1, sign: 'One holds the plate, one goes through.' }],
-        ['wall', { sign: 'FIZZO: hold right click, aim down, let go. Soda rocket!', h: 7, coin: [[13, 8]], sign: 'Too high? Swap snacks at the machine, then haul the others up.' }],
+        ['wall', { h: 7, coin: [[13, 8]], sign: 'Too high? Become KARAK at the machine. Hold right click, aim down, let go.' }],
         ['leap', { hooks: [[4, 12, 0], [11, 12, 1]], coin: [[16, 8]], sign: 'Coloured blocks only fit one snack. Grapple your friend instead.' }]
       ]
     },
@@ -624,7 +758,7 @@
     for (const q of d.cps) block(q.x - 1, 6, 0);
     let n = 0;
     for (const c of d.secs) {
-      if (CALM.includes(c.type)) continue;
+      if (CALM.includes(c.type) || c.type === 'post') continue;
       const runs = []; let a = -1;
       for (let x = c.x; x <= c.x + c.w; x++) {
         const ok = x < c.x + c.w && !busy.has(x) && (at(x, F) === 1 || at(x, F) === 2) && !at(x, F - 1) && !at(x, F - 2) && !at(x, F - 3);
@@ -640,16 +774,16 @@
     if (d.boss) for (let k = 0; k < 3; k++) d.foes.push({ k: 6, x: d.boss.x0 + 7 + k * 8, y: F, x0: d.boss.x0 + 3, x1: d.boss.x1 - 3, re: 560 });
     d.mini = d.foes.filter(q => q.k === 6).length;
   }
-  function def(lv) {
-    if (cache[lv]) return cache[lv];
+  function def(lv, one) {
+    const key = one ? lv + 100 : lv; if (cache[key]) return cache[key];
     const L = LEVELS[lv], b = builder(), d = b.d;
     let x = 0;
     for (const [type, o] of L.secs) {
       d.cps.push({ x: x + 1, y: F });
-      const w = SEC[type](b, x, o);
+      const w = (one && ONE[type] || SEC[type])(b, x, o);
       d.secs.push({ type, o, x, w });
-      for (const c of o.coin || []) d.coins.push({ x: x + c[0], y: c[1] });
-      if (o.sign) d.signs.push({ x: x + 1, y: type === 'portal' || type === 'glide' ? F - 9 : F - 5, text: o.sign });
+      for (const q of o.coin || []) { const c = one && ONECOIN[type] ? ONECOIN[type](q) : q; d.coins.push({ x: x + c[0], y: c[1] }); }
+      if (o.sign) d.signs.push({ x: x + 1, y: type === 'portal' || type === 'glide' ? F - 9 : F - 5, text: one && ONESIGN[type] || o.sign });
       x += w;
     }
     d.cps.push({ x: x + 1, y: F });
@@ -661,7 +795,7 @@
     minis(d, lv);
     delete d.tiles;
     d.world = L.world; d.scene = L.scene; d.name = L.name; d.karak = L.twist === 'karak'; d.twist = L.twist || '';
-    return (cache[lv] = d);
+    return (cache[key] = d);
   }
 
   return { F, def, LEVELS: LEVELS.map(({ secs, ...r }) => r) };

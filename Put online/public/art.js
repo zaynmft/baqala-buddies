@@ -1,13 +1,13 @@
 const Art = (() => {
   const T = 16, INK = '#1d1b1a';
   const SNACKS = [
-    { name: 'FIZZO', kind: 'Berry soda can', col: '#e23a9c', dark: '#8a1a6c', light: '#ff9fd8', rope: '#ff5db0', power: 'Fizz Cannon', move: 'FIZZ CANNON', tip: 'Shoots soda where you aim. Aim down to launch yourself up. Full gauge: a giant soda beam.' },
+    { name: 'KARAK', kind: 'Cup of karak chai', col: '#d2603a', dark: '#6b2f12', light: '#f0c48a', rope: '#e8794a', power: 'Karak Cannon', move: 'KARAK CANNON', tip: 'Shoots boiling chai where you aim. Aim down to launch yourself up on steam. Full gauge: a giant chai beam.' },
     { name: 'KAKAW', kind: 'Chocolate bar', col: '#19a598', dark: '#5d2f17', light: '#7be6d4', rope: '#2fd0be', power: 'Thousand Squares', move: 'THOUSAND SQUARES', tip: 'A quick punch dash, even in mid-air. Breaks ice. Full gauge: a storm of chocolate fists.' },
     { name: 'ZINGO', kind: 'Vitamin drink bottle', col: '#f2a416', dark: '#a8560f', light: '#ffd97a', rope: '#ffc02e', power: 'One Sip Punch', move: 'ONE SIP PUNCH', tip: 'Punches, or lifts and throws crates and friends. Full gauge: grows huge arms for 8 seconds.' },
     { name: 'BATATA', kind: 'Veggie crisps bag', col: '#2b9be0', dark: '#0f4f86', light: '#a6e2ff', rope: '#4cc3f5', power: 'Crisp Meteor', move: 'CRISP METEOR', tip: 'Hold to float, tap in the air to slam. Friends can bounce on you. Full gauge: a meteor.' }
   ];
   const SKIN = ['Classic', 'Classic'];
-  const SKIN2 = ['Falooda cup', 'Samosa', 'Karak cup', 'Candyfloss'];
+  const SKIN2 = ['Falooda cup', 'Samosa', 'Takeaway coffee', 'Candyfloss'];
   const HATS = [
     { name: 'No hat', need: 0 },
     { name: 'Sun cap', need: 2, rows: ['...rrrrr...', '..rrrwwrr..', '..rrrwwrr..', '..dddddddrr'] },
@@ -105,7 +105,7 @@ const Art = (() => {
   }
 
   function character(g, o) {
-    const { k, skin = 0, hat = 0, x, y, f = 1, sx = 1, sy = 1, rot = 0, mood = 'normal', t = 0, run = 0, air = false } = o;
+    const { k, skin = 0, hat = 0, x, y, f = 1, sx = 1, sy = 1, rot = 0, mood = 'normal', t = 0, run = 0, air = false, sl = Math.sin((o.t || 0) * 0.07) * 0.3 } = o;
     g.save();
     g.translate(x, y); if (rot) { g.translate(0, -13); g.rotate(rot); g.translate(0, 13); }
     g.scale(sx, sy);
@@ -116,7 +116,8 @@ const Art = (() => {
     g.translate(0, -bob);
     g.save(); if (f < 0) g.scale(-1, 1);
     g.translate(-12, -28);
-    if (skin === 0) { const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(Hero.body(k), -Hero.PADX, -Hero.PADY, 24 + Hero.PADX * 2, 26 + Hero.PADY * 2); g.imageSmoothingEnabled = sm; Hero.face(g, k, mood, (t + k * 70) % 190 < 6, Hero.EYE[k][0] + 0.8, Hero.EYE[k][1]); }
+    if (k === 0 && skin === 0) Hero.steam(g, t);
+    if (skin === 0) { const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(Hero.body(k), -Hero.PADX, -Hero.PADY, 24 + Hero.PADX * 2, 26 + Hero.PADY * 2); if (k === 0) Hero.chai(g, sl * (f < 0 ? -1 : 1), t); g.imageSmoothingEnabled = sm; Hero.face(g, k, mood, (t + k * 70) % 190 < 6, Hero.EYE[k][0] + 0.8, Hero.EYE[k][1]); }
     else { g.drawImage(sprite(k, skin), -1, -1); face(g, k, skin, mood, (t + k * 70) % 190 < 6, 1); }
     const H = HATS[hat];
     if (H && H.rows) {
@@ -478,7 +479,7 @@ const Art = (() => {
 
   function cup(g, x, y, ht, t) {
     const q = (a, b, w, h, c) => { g.fillStyle = c; g.fillRect(x + a, y + b, w, h); }, hot = ht > 0.7;
-    q(-6, -7, 12, 14, INK); q(-5, -6, 10, 12, '#fff4dc'); q(-5, -2, 10, 5, hot && (t >> 2) % 2 ? '#e23d3d' : '#c9803a'); q(-4, 5, 8, 1, '#d9c4a0'); q(-5, -6, 2, 12, '#ffffff'); q(-7, -9, 14, 3, INK); q(-6, -8, 12, 2, hot ? '#ff7a1f' : '#8a5230'); q(-2, -1, 1, 1, INK); q(2, -1, 1, 1, INK); q(-1, 1, 3, 1, INK);
+    q(-6, -7, 12, 14, INK); q(-5, -6, 10, 12, '#fff4dc'); q(-5, -2, 10, 5, hot && (t >> 2) % 2 ? '#e23d3d' : '#29a99b'); q(-4, 5, 8, 1, '#d9c4a0'); q(-5, -6, 2, 12, '#ffffff'); q(-7, -9, 14, 3, INK); q(-6, -8, 12, 2, hot ? '#ff7a1f' : '#8a5230'); q(-2, -1, 1, 1, INK); q(2, -1, 1, 1, INK); q(-1, 1, 3, 1, INK);
     for (let i = 0; i < 3; i++) { const u = ((t * (0.5 + ht) + i * 9) % 26) / 26; g.globalAlpha = (1 - u) * (0.5 + ht * 0.5); q(-4 + i * 4 + Math.round(Math.sin(t * 0.1 + i * 2 + u * 5) * 2), -11 - Math.round(u * 13), 2, 3, hot ? '#ff9a3c' : '#fff'); } g.globalAlpha = 1;
   }
   function falafel(g, x, y, t) { disc(g, x, y, 6, INK); disc(g, x, y, 5, '#a8642a'); disc(g, x - 1, y - 1, 3, '#c98544'); g.fillStyle = '#5f9a3a'; for (const z of [[-2, 1], [2, -2], [1, 2]]) g.fillRect(x + z[0], y + z[1], 1, 1); g.fillStyle = '#ffffff88'; g.fillRect(x - 3, y - 18, 1, 9); g.fillRect(x + 2, y - 22, 1, 12); }

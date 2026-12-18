@@ -45,8 +45,8 @@
   const rope0 = () => ({ m: 0, x: 0, y: 0, vx: 0, vy: 0, k: 0, i: -1, len: 0, w: 0 });
 
   const mix = a => { a = Math.imul(a ^ (a >>> 15), 0x2c1b3c6d); a = Math.imul(a ^ (a >>> 12), 0x297a2d39); return (a ^ (a >>> 15)) >>> 0; };
-  function bag(sd, so) {
-    const l = CKEYS.filter(k => !(so && k === 'tied'));
+  function bag(sd, one) {
+    const l = CKEYS.filter(k => !(one && (k === 'tied' || k === 'chairs')));
     for (let i = l.length - 1; i > 0; i--) { const j = mix(sd * 31 + i * 7919) % (i + 1), t = l[i]; l[i] = l[j]; l[j] = t; }
     return l;
   }
@@ -57,8 +57,8 @@
     return q < CL.warn ? { on: [], next: e, left: CL.warn - q, k } : q < CL.warn + CL.on ? { on: e, next: [], left: CL.warn + CL.on - q, k } : { on: [], next: [], left: 0, k };
   }
 
-  function create(lv, n, ep, kinds, solo, sd) {
-    const D = Levels.def(lv), P = [];
+  function create(lv, n, ep, kinds, sd) {
+    const D = Levels.def(lv, n === 1), P = [];
     for (let i = 0; i < n; i++) {
       P.push({
         x: 0, y: 0, w: PW, h: PH, vx: 0, vy: 0, rx: 0, ry: 0, k: kinds[i] | 0, g: 0, ice: 0, f: 1, co: 0, bu: 0, pr: 0,
@@ -67,7 +67,7 @@
         ga: 0, cg: 0, am: 0, an: 0, aq: -99, ux: 1, uy: 0, mu: 0, sm: 0, sj: 0, cd: 0, sq: 0
       });
     }
-    const s = { lv, n, ep, t: 0, win: 0, P, cp: 0, cm: 0, coins: D.coins.map(() => 0), falls: 0, grap: 0, seen: 0, T: 0, so: solo ? { a: 0, ax: 60, ay: -30, la: [0, 0], lu: [0, 0], mu: 0, pr: 0 } : null, cz: sd ? { sd, t: 0, e: [], pr: [], tl: 0, ring: -99, k: 0 } : null, ck: null };
+    const s = { lv, n, ep, t: 0, win: 0, P, cp: 0, cm: 0, coins: D.coins.map(() => 0), falls: 0, grap: 0, seen: 0, T: 0, cz: sd ? { sd, t: 0, e: [], pr: [], tl: 0, ring: -99, k: 0 } : null, ck: null };
     fresh(s, D);
     return s;
   }
@@ -85,7 +85,7 @@
     s.E = D.foes.map((f, i) => foe(f.k, f.x * T, f.y * T - FOE[f.k].h, i, f.g));
     s.V = D.lavas.map(l => ({ y: l.y0 * T, on: 0 }));
     if (D.boss) {
-      const max = D.boss.hp * (s.so ? 1.2 : s.n);
+      const max = D.boss.hp * s.n;
       s.bo = { st: 0, t: 0, hp: max, max, x: (D.boss.x0 + 15) * T, y: 20 * T - FOOT[D.boss.type], vx: 0, a: '', at: 0, n: 0, gap: 60, ph: 0, pr: [], sh: [], rain: [], wk: 0, wh: [-99, -99], wo: [-1, -1], bal: 0, down: 0, dcd: 300, bc: 420, hurt: 0, stun: 0, sg: 0, ch: 0, wipe: 0, big: 0, hid: 0, gw: 0, lz: null, rs: 1, bang: -99 };
       for (const p of s.P) p.rd = 0;
     } else s.bo = null;
@@ -101,7 +101,7 @@
     release(s, p); off(s, p); p.w = PW; p.h = PH; p.mi = 0; p.bp = 0;
     p.x = c.x * T + i * 18; p.y = c.y * T - PH;
     if (s.bo && s.bo.st === 3) p.x = D.boss.x0 * T + 26 + i * 18;
-    p.hp = 3; p.wc = 0; p.bq = 0; p.vx = p.vy = p.rx = p.ry = 0;
+    p.hp = s.n === 1 ? 5 : 3; p.wc = 0; p.bq = 0; p.vx = p.vy = p.rx = p.ry = 0;
     p.dead = 0; p.ch = 0; p.ds = 0; p.pf = 0; p.fu = 1; p.out = 0; p.sup = -1; p.inv = 50; p.tp = 0; p.cg = p.am = p.mu = p.sm = p.sj = p.cd = 0;
     if (p.ca >= 0) body(s, p.ca).by = -1;
     p.ca = -1;
@@ -116,7 +116,7 @@
   function bump(s, i, dir, who) {
     const p = s.P[i]; if (p.inv > 0 || p.bp > 0 || p.dead || p.out || p.by >= 0) return;
     off(s, p); release(s, p); p.vx = dir * 3.1; p.vy = -3.4; p.bn = 1; p.g = 0; p.co = 0; p.ds = 0; p.bp = 45; p.bb = s.t; p.by2 = who === undefined ? -1 : who;
-    if (s.ck && s.ck.by === i) loose(s, i, dir * 1.6, -3.6);
+    if (s.ck && s.ck.by === i && s.n > 1) loose(s, i, dir * 1.6, -3.6);
   }
   function home(s, D) { const c = D.cps[s.cp], k = s.ck; k.x = (c.x + 4) * T; k.y = c.y * T - 6; k.vx = k.vy = 0; k.by = -1; k.st = 0; k.ht = 0; k.lp = -1; k.t = 0; }
   function loose(s, i, vx, vy) { const k = s.ck; k.by = -1; k.st = 1; k.vx = vx; k.vy = vy; k.lp = i; k.t = 0; }
@@ -136,7 +136,8 @@
     s.cm &= ~(1 << i);
     if (s.bo && s.bo.st === 3) {
       p.dead = 270;
-      if (s.P.every(q => q.dead || q.out)) { s.bo.wipe = 1; for (const q of s.P) q.dead = 100; }
+      if (s.n === 1) { p.dead = 110; s.bo.hp = Math.min(s.bo.max, s.bo.hp + s.bo.max * 0.05); calm(s.bo); s.bo.gap = 130; s.bo.pr = []; }
+      else if (s.P.every(q => q.dead || q.out)) { s.bo.wipe = 1; for (const q of s.P) q.dead = 100; }
     }
     if (s.V.some(v => v.on)) for (const q of s.P) if (!q.dead) { q.dead = 55; q.why = 'lava'; q.who = -1; off(s, q); release(s, q); if (s.ck && s.ck.by === s.P.indexOf(q)) smash(s); }
   }
@@ -233,7 +234,7 @@
     const ph = D.boss.phases.findIndex(q => q.includes(j));
     return ph < 0 || s.bo.st === 3 && ph === s.bo.ph && s.bo.bc <= 0;
   }
-  const leverOk = (s, l) => !l.solo || !!s.so;
+  const leverOk = (s, l) => !l.solo || s.n === 1;
   function pullLever(s, j) { if (!s.LV[j]) { s.T ^= 1; s.LV = s.LV.map(() => 14); } }
   function targets(s, D, i) {
     const p = s.P[i], out = [];
@@ -355,7 +356,6 @@
         if (p.R.k === 4) wb = 1;
         else wb = b.by >= 0 || b.mt >= 0 ? 0 : hold(b) ? 0 : b.g ? 0.4 : 1;
         if (p.g && b.g && p.R.k === 3) { if (reel) { wa = 0; wb = 1; } else { wa = wb = 1; } }
-        if (s.so && p.R.k === 3 && p.R.i !== s.so.a) wb = 0;
         if (wa + wb === 0) wa = 1;
         if (b.sup === 100 + i || p.sup === 100 + p.R.i) return;
       } else if (wa === 0) wa = 1;
@@ -386,7 +386,7 @@
   const has = (s, k) => !!s.cz && s.cz.e.includes(k);
   function chaos(s, D) {
     const c = s.cz; if (!c) return;
-    c.t++; const now = chaosAt(c, D, s.so); c.e = now.on; c.k = now.k;
+    c.t++; const now = chaosAt(c, D, s.n === 1); c.e = now.on; c.k = now.k;
     if (!c.e.includes('tied')) c.tl = 0;
   }
   function sizes(s, D) {
@@ -398,7 +398,7 @@
     }
   }
   function pranks(s, D) {
-    const c = s.cz; if (!c) return; const now = chaosAt(c, D, s.so);
+    const c = s.cz; if (!c) return; const now = chaosAt(c, D, s.n === 1);
     if (has(s, 'rain') && c.t % 11 === 0) {
       const live = s.P.filter(p => !p.dead && !p.out), h = mix(c.sd + c.t);
       if (live.length && c.pr.length < 26) { const q = live[h % live.length]; c.pr.push({ x: cx(q) + (h >> 4) % 300 - 150, y: Math.min(0, q.y - 230), vy: 3.6 + (h >> 13) % 20 / 14 }); }
@@ -427,11 +427,11 @@
       const r = { x: pl.x * T, y: pl.y * T - 3, w: pl.w * T, h: 4 };
       const c = bs.filter(([, b]) => b.by < 0 && b.y + b.h <= pl.y * T && over({ x: b.x, y: b.y, w: b.w, h: b.h + 1 }, r)).length;
       const need = pl.all ? s.n : 1;
-      s.S[i] = c >= need || (pl.latch && s.S[i]) ? 1 : 0;
+      s.S[i] = c >= need || (pl.latch && s.S[i]) ? pl.tm || 1 : Math.max(0, s.S[i] - 1);
     });
     const pull = D.cords.map(() => 0);
     s.P.forEach((p, i) => { if (p.R.m === 2 && p.R.k === 6 && (inp[i][0] & B.UP)) pull[p.R.i] = 1; });
-    s.K = s.K.map((v, i) => pull[i] ? Math.min(20, v + 1) : Math.max(0, v - 2));
+    s.K = s.K.map((v, i) => { const m = D.cords[i].tm; if (m && v >= 15) return pull[i] ? 15 + m : v > 15 ? v - 1 : 0; return pull[i] ? Math.min(20, v + 1) : Math.max(0, v - 2); });
     const one = q => { const n = +q.slice(1); return q[0] === 'P' ? s.S[n] : q[0] === 'E' ? s.E.every(e => e.gr !== n || e.dead) : s.K[n] >= 15; };
     const on = src => src.some(one), all = src => src.every(one);
     s.LV = s.LV.map(v => Math.max(0, v - 1));
@@ -483,7 +483,7 @@
       const v = s.V[i];
       const inside = s.P.some(p => !p.dead && !p.out && p.x > l.trig * T && p.x < l.x1 * T);
       if (!v.on && inside && s.cp === l.cp) v.on = 1;
-      if (v.on) { v.y = Math.max(l.y1 * T, v.y - l.sp * (s.so ? 0.6 : 1) * (s.cz && s.cz.e.length ? 0.4 : 1)); if (s.cp !== l.cp) { v.on = 0; v.y = l.y0 * T; } }
+      if (v.on) { v.y = Math.max(l.y1 * T, v.y - l.sp * (s.n === 1 ? 0.7 : 1) * (s.cz && s.cz.e.length ? 0.4 : 1)); if (s.cp !== l.cp) { v.on = 0; v.y = l.y0 * T; } }
       else v.y = l.y0 * T;
     });
   }
@@ -515,7 +515,7 @@
       const dx = sh.x - b.x - WEAK[k][0], dy = sh.y - b.y - WEAK[k][1];
       if (dx * dx + dy * dy < 17 * 17) {
         b.wh[k] = s.t; b.wo[k] = sh.o;
-        if (s.t - b.wh[1 - k] < 40 && b.wo[1 - k] !== sh.o) { b.wk = 0; b.wh = [-99, -99]; harm(s, b.max * 0.06, 'big'); return; }
+        if (s.t - b.wh[1 - k] < 40 && (b.wo[1 - k] !== sh.o || s.n === 1)) { b.wk = 0; b.wh = [-99, -99]; harm(s, b.max * 0.06, 'big'); return; }
         harm(s, v * 2.5, 'weak'); return;
       }
     }
@@ -576,7 +576,6 @@
 
   function hurt(s, D, i, from) {
     const p = s.P[i];
-    if (s.so && i !== s.so.a) return;
     if (p.inv > 0 || p.dead || p.out) return;
     if (--p.hp <= 0) { kill(s, D, i, 'boss'); return; }
     p.inv = 85; p.vx = cx(p) < from ? -3 : 3; p.vy = -3.4; p.bn = 1; p.ds = 0;
@@ -616,7 +615,7 @@
 
     if (b.down) { b.down--; b.vx = 0; b.y = toward(b.y, floor, 6); if (!b.down) { b.dcd = 780; b.gap = 40; } return; }
     const pull = s.P.filter((p, i) => p.R.m === 2 && p.R.k === 7 && !p.dead && (inp[i][0] & B.UP)).length;
-    b.bal = pull >= 2 ? b.bal + 0.7 + pull * 0.35 : Math.max(0, b.bal - 0.35);
+    b.bal = pull >= Math.min(2, s.n) ? b.bal + 0.7 + pull * 0.35 : Math.max(0, b.bal - 0.35);
     if (b.bal >= 100) { b.bal = 0; b.down = 330; calm(b); b.pr = []; for (const p of s.P) if (p.R.m === 2 && p.R.k === 7) p.R.m = 3; return; }
     if (d.phases[b.ph].every(k => s.K[k] >= 15) && b.bc <= 0) { if (++b.ch >= 35) { b.ch = 0; b.bc = 1300; harm(s, b.max * 0.07, 'big'); for (const p of s.P) if (p.R.m === 2 && p.R.k === 6) p.R.m = 3; } } else b.ch = 0;
     if (b.stun) { b.stun--; b.vx = 0; b.y = toward(b.y, floor, 5); return; }
@@ -817,7 +816,7 @@
     } else if (p.g) p.vx = toward(p.vx, dir * run, p.ice ? 0.055 : 0.38);
     else if (dir && (Math.abs(p.vx) < run || Math.sign(p.vx) !== dir)) p.vx += dir * (roped ? 0.1 : 0.17);
     else if (!roped) p.vx = toward(p.vx, dir * run, 0.02);
-    else if (!dir) p.vx *= s.so && i !== s.so.a ? 0.93 : 0.985;
+    else if (!dir) p.vx *= 0.985;
 
     p.bu = press(B.J) ? 7 : Math.max(0, p.bu - 1);
     if (p.bu && p.by >= 0) { s.P[p.by].ca = -1; p.by = -1; p.vy = -JUMPV; p.bu = 0; }
@@ -886,34 +885,9 @@
     if (!p.g && s.P.some(q => q.R.m === 2 && q.R.k === 3 && q.R.i === i && !q.g)) p.st.drop++;
   }
 
-  function change(s, raw, v) {
-    const q = s.so, a = q.a, b = 1 - a, R = s.P[a].R;
-    if (s.P[b].out) return;
-    q.la[a] = R.m === 2 ? 1 : 0; q.lu[a] = R.m === 2 && (R.k === 6 || R.k === 7) ? 1 : 0;
-    q.lu[b] = 0; q.a = b; if (R.k === 8) { q.ax = v[1]; q.ay = v[2]; } else { q.ax = 60; q.ay = -30; } q.mu = raw & (B.G | B.J | B.AB | B.ACT);
-  }
-  function solo(s, v) {
-    const q = s.so, raw = v[0];
-    if ((raw & B.SW) && !(q.pr & B.SW)) change(s, raw, v);
-    else if (s.P[q.a].out || (s.P[q.a].dead && s.bo && s.bo.st === 3 && !s.P[1 - q.a].dead)) change(s, raw, v);
-    q.pr = raw; q.mu &= raw;
-    let m = raw & ~q.mu & ~B.SW;
-    const a = q.a, b = 1 - a, p = s.P[b], out = [];
-    if (q.la[a]) { if (s.P[a].R.m !== 2 || (m & B.G)) q.la[a] = 0; else m |= B.G; }
-    let w = 0, ax = q.ax, ay = q.ay;
-    if (q.la[b]) { if (p.R.m === 2) w = B.G | (q.lu[b] ? B.UP : 0); else q.la[b] = 0; }
-    if (s.bo && s.bo.st === 3 && p.wp) {
-      const z = s.bo.wk > 400 ? WEAK[cx(p) < s.bo.x ? 0 : 1] : [0, 0];
-      w |= B.FIRE; ax = s.bo.x + z[0] - cx(p); ay = s.bo.y + z[1] - cy(p);
-    }
-    out[a] = [m, v[1], v[2]]; out[b] = [w, ax, ay];
-    return out;
-  }
-
   function step(s, D, inp) {
     s.t++;
     s.inp = inp;
-    if (s.so) inp = solo(s, inp[0]);
     if (has(s, 'back')) inp = inp.map(([m, x, y]) => [m & ~3 | (m & 1 ? 2 : 0) | (m & 2 ? 1 : 0), x, y]);
     if (s.win) { s.win++; return s; }
     machines(s, D, inp);
@@ -1020,7 +994,7 @@
     if (k.st === 2) { if (++k.t > 75) home(s, D); return; }
     if (k.by >= 0) {
       const p = s.P[k.by]; k.x = cx(p); k.y = p.y - 7; k.vx = k.vy = 0; k.lp = k.by;
-      if (!s.so || s.so.a === k.by) k.ht += s.so ? 0.5 : 1;
+      k.ht += s.n === 1 ? 0.5 : 1;
       if (k.ht >= HOT) {
         const by = k.by; k.boom = s.t; smash(s);
         s.P.forEach((q, i) => { if (Math.abs(cx(q) - k.x) < 46 && Math.abs(cy(q) - k.y) < 46) { q.inv = 0; kill(s, D, i, 'boom', i === by ? -1 : by); } });
@@ -1097,13 +1071,12 @@
         e.vx = clamp((gx - cx(e)) * 0.16, 5.5); e.vy = clamp((gy - cy(e)) * 0.16, 5.5); e.hb = hold; e.o = hold; e.thr = 0; e.ch = 0; e.st = 0;
         if (Math.sqrt(dx * dx + d2 * d2) > REACH + 46) p.R.m = 3;
       } else if (J) {
-        const m = inp[e.rd][0], idle = s.so && s.so.a !== e.rd, dir = ((m & B.R) ? 1 : 0) - ((m & B.L) ? 1 : 0);
+        const m = inp[e.rd][0], dir = ((m & B.R) ? 1 : 0) - ((m & B.L) ? 1 : 0);
         e.hb = -1; e.thr = 0; e.st = 0;
-        if (idle) e.vx = toward(e.vx, 0, 0.1);
-        else if (dir && dir !== e.d) { e.vx = toward(e.vx, 0, e.g ? 0.1 : 0.04); if (Math.abs(e.vx) < 0.2) e.d = dir; }
+         if (dir && dir !== e.d) { e.vx = toward(e.vx, 0, e.g ? 0.1 : 0.04); if (Math.abs(e.vx) < 0.2) e.d = dir; }
         else e.vx = toward(e.vx, e.d * 3.3, e.g ? 0.075 : 0.03);
         e.vy = Math.min(8, e.vy + GRAV); e.g = e.vy >= 0 && floorUnder(s, D, dy, e) ? 1 : 0; e.co = e.g ? 7 : Math.max(0, (e.co || 0) - 1);
-        if (e.g && !idle) e.bk++;
+        if (e.g) e.bk++;
         if (J.gj && e.co) { e.vy = -5.75; e.g = 0; e.co = 0; e.bk = 0; J.gj = 0; } else if (e.bk > 150 && e.g) { e.vy = -3.5; e.g = 0; e.bk = 0; }
       } else {
         if (e.hb >= 0) { e.d = cx(e) > cx(s.P[e.hb]) ? 1 : -1; e.hb = -1; e.g = 0; if (Math.abs(e.vx) + Math.abs(e.vy) < 1.6) { e.thr = 34; e.vx = e.vy = 0; } else { e.thr = 70; e.vx *= 1.25; e.vy *= 1.25; } }

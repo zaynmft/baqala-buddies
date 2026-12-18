@@ -38,7 +38,7 @@ function broadcast(room, msg) { const t = JSON.stringify(msg); for (const p of r
 function info(room) {
   return {
     t: 'room', pub: process.env.PUBLIC_URL || '', code: room.code, phase: room.phase, lv: room.lv, host: room.host, res: room.res, next: room.next, go: !!room.timer,
-    players: room.players.map(p => ({ id: p.id, name: p.name, k: p.k, ks: p.ks, look: p.look, sel: p.sel, on: !!p.ws }))
+    players: room.players.map(p => ({ id: p.id, name: p.name, k: p.k, look: p.look, sel: p.sel, on: !!p.ws }))
   };
 }
 function makeCode() {
@@ -56,7 +56,7 @@ function roll(room, lv) {
 const BEFORE = 190, AFTER = 80, SCORE = { prank: 70, boom: 60, rammed: 44, thrown: 30, foe4: 28, lava: 24, spill: 24, jet: 22, laser: 22, foe0: 18, foe1: 18, foe2: 18, foe3: 18, water: 16, spike: 15, fall: 12, boss: 8, catch: 5, squash: 4 };
 function close(room) { const c = room.rec && room.rec.open; if (c) { room.rec.open = null; if (c.inp.length - c.at > 25 && (!room.rec.best || c.score > room.rec.best.score)) room.rec.best = c; } }
 function judge(room, before, inp) {
-  const s = room.state, rec = room.rec, D = Levels.def(s.lv), ev = [];
+  const s = room.state, rec = room.rec, D = defOf(s), ev = [];
   s.P.forEach((p, i) => {
     const b = before[i], flung = p.bb && s.t - p.bb < 90;
     if (p.dead && !b.dead && p.why !== 'quit') {
@@ -79,17 +79,16 @@ function judge(room, before, inp) {
   if (s.t % 20 === 0) { rec.snaps.push({ t: s.t, body: JSON.stringify(s) }); if (rec.snaps.length > 14) rec.snaps.shift(); }
 }
 
+const defOf = s => Levels.def(s.lv, s.n === 1);
 function start(room, lv, keep) {
   const old = room.state;
   room.lv = lv; room.phase = 'play'; room.res = null; room.ep++;
-  const solo = room.players.length === 1, one = room.players[0];
-  if (solo && one.ks.length < 2) one.ks = [one.k, [0, 1, 2, 3].find(k => k !== one.k)];
   const used = [];
-  if (!solo) for (const p of room.players) { if (used.includes(p.k)) p.k = [0, 1, 2, 3].find(k => !used.includes(k)); used.push(p.k); }
-  const s = Sim.create(lv, solo ? 2 : room.players.length, room.ep, solo ? one.ks : room.players.map(p => p.k), solo, keep && old && old.lv === lv ? 0 : roll(room, lv));
+  for (const p of room.players) { if (used.includes(p.k)) p.k = [0, 1, 2, 3].find(k => !used.includes(k)); used.push(p.k); }
+  const s = Sim.create(lv, room.players.length, room.ep, room.players.map(p => p.k), keep && old && old.lv === lv ? 0 : roll(room, lv));
   if (keep && old && old.lv === lv) {
     s.cp = old.cp; s.coins = old.coins; s.t = old.t; s.falls = old.falls; s.grap = old.grap; s.seen = old.seen; s.cz = old.cz;
-    Sim.retry(s, Levels.def(lv));
+    Sim.retry(s, defOf(s));
   }
   s.inp = room.players.map(() => [0, 1, -1]);
   room.state = s; if (!keep || !room.rec || room.rec.lv !== lv) room.rec = { lv, best: null }; close(room); room.rec.snaps = []; room.rec.inp = [];
@@ -100,14 +99,12 @@ function start(room, lv, keep) {
 function select(room, lv) {
   stopCount(room);
   room.phase = 'select'; room.next = lv; room.state = null; room.res = null;
-  for (const p of room.players) { p.sel = false; p.ks = []; }
+  for (const p of room.players) { p.sel = false; }
   broadcast(room, info(room));
 }
 function stopCount(room) { clearTimeout(room.timer); room.timer = null; }
 function checkSelect(room) {
   stopCount(room);
-  const alone = room.players.length === 1;
-  for (const p of room.players) { if (!alone) p.ks = []; else { if (p.sel && !p.ks.length) p.ks = [p.k]; p.sel = p.ks.length === 2; } }
   if (room.phase === 'select' && room.players.length >= MIN_PLAYERS && room.players.every(p => p.sel)) {
     room.timer = setTimeout(() => { room.timer = null; if (room.phase === 'select') start(room, room.next, false); }, 3200);
   }
@@ -140,7 +137,7 @@ function finish(room) {
   room.res = {
     lv: room.lv, secs: Math.round(s.t / 60), falls: s.falls, grap: s.grap, coins: s.coins,
     medals: [s.t / 60 <= L.par[0] * 2, s.falls <= L.par[1], s.grap <= L.par[2]],
-    stats: s.so ? [] : s.P.map((p, i) => ({ id: room.players[i].id, ...p.st }))
+    stats: s.n === 1 ? [] : s.P.map((p, i) => ({ id: room.players[i].id, ...p.st }))
   };
   room.phase = 'result'; room.state = null;
   broadcast(room, info(room));
@@ -156,7 +153,7 @@ function tick(room) {
     return p.inp;
   });
   const s = room.state, before = s.P.map((p, i) => ({ dead: p.dead, mt: p.mt, bp: p.bp, vx: p.vx, vy: p.vy, tow: s.P.some(q => q.R.m === 2 && q.R.k === 3 && q.R.i === i) || p.R.m === 2 && p.R.k === 3, spill: p.st.spill, catch: p.st.catch, squash: p.st.squash })), t0 = s.t;
-  Sim.step(s, Levels.def(s.lv), inp);
+  Sim.step(s, defOf(s), inp);
   if (s.t !== t0 && !s.win) judge(room, before, inp.map(v => v.slice()));
   if (s.win > 110) finish(room);
   else if (s.t % 3 === 0 || s.win === 1) sendState(room);
@@ -214,7 +211,7 @@ wss.on('connection', ws => {
       const used = room.players.map(p => p.k);
       const free = [0, 1, 2, 3].find(k => !used.includes(k));
       const want = int(m.k, 0, 3);
-      me = { id: room.nextId++, token: crypto.randomUUID(), name: cleanName(m.name), k: used.includes(want) ? free : want, look: cleanLook(m.look), ws, queue: [], inp: [0, 1, -1], ack: 0, timer: null, chat: 0, sel: false, ks: [] };
+      me = { id: room.nextId++, token: crypto.randomUUID(), name: cleanName(m.name), k: used.includes(want) ? free : want, look: cleanLook(m.look), ws, queue: [], inp: [0, 1, -1], ack: 0, timer: null, chat: 0, sel: false };
       room.players.push(me);
       if (!room.host) room.host = me.id;
       welcome();
@@ -239,19 +236,16 @@ wss.on('connection', ws => {
     } else if (m.t === 'claim' && room.phase === 'select') {
       const k = int(m.k, 0, 3), taken = room.players.find(p => p !== me && p.sel && p.k === k);
       if (taken) return fail(taken.name + ' got there first. Pick another snack.');
-      if (room.players.length === 1) {
-        if (me.ks.includes(k)) me.ks = me.ks.filter(q => q !== k); else if (me.ks.length < 2) me.ks = [...me.ks, k];
-        me.sel = false; if (me.ks.length) me.k = me.ks[0];
-      } else if (me.sel && me.k === k) me.sel = false;
+      if (me.sel && me.k === k) me.sel = false;
       else { me.k = k; me.sel = true; }
       me.look = cleanLook(m.look);
       checkSelect(room);
     } else if (m.t === 'weapon' && room.phase === 'play' && room.state.bo && room.state.bo.st === 1) {
-      const st = room.state, p = st.so ? st.P.find(q => !q.rd) : st.P[room.players.indexOf(me)];
+      const st = room.state, p = st.P[room.players.indexOf(me)];
       if (p) { p.wp = int(m.w, 1, 12); p.rd = 1; close(room); room.rec.snaps = []; room.rec.inp = []; sendState(room); }
     } else if (m.t === 'retry' && room.phase === 'play' && !room.state.win) {
-      Sim.retry(room.state, Levels.def(room.lv)); close(room); room.rec.snaps = []; room.rec.inp = [];
-      broadcast(room, { t: 'note', text: me.name + ' sent everyone to the checkpoint' });
+      Sim.retry(room.state, defOf(room.state)); close(room); room.rec.snaps = []; room.rec.inp = [];
+      broadcast(room, { t: 'note', text: room.state.n === 1 ? 'Back to the checkpoint' : me.name + ' sent everyone to the checkpoint' });
     } else if (m.t === 'lobby' && me.id === room.host && room.phase !== 'lobby') lobby(room);
     else if (m.t === 'e' || m.t === 'p') {
       const now = Date.now();

@@ -12,7 +12,7 @@ const Power = (() => {
       const fresh = p.aq !== o.aq && !(p.an === o.an && p.an !== 7 && Math.abs(p.aq - o.aq) < 7) && s.t - p.aq < 12;
       if (fresh) {
         if (p.an in NAMES) { st.cut = { t: 0, k: p.k, i, mine }; Sound.play('slash'); if (mine) FX.shake = Math.max(FX.shake, 4); }
-        if (p.an === 1) { snd('spray'); for (let q = 0; q < 12; q++) FX.parts.push({ x: x + p.ux * 12, y: y + p.uy * 12, vx: p.ux * (3 + Math.random() * 4) + (Math.random() - 0.5) * 1.4, vy: p.uy * (3 + Math.random() * 4) + (Math.random() - 0.5) * 1.4, g: 0.1, l: 18 + Math.random() * 12, c: ['#ff9fd8', '#e23a9c', '#fff'][q % 3], z: 3 }); }
+        if (p.an === 1) { snd('spray'); for (let q = 0; q < 12; q++) FX.parts.push({ x: x + p.ux * 12, y: y + p.uy * 12, vx: p.ux * (3 + Math.random() * 4) + (Math.random() - 0.5) * 1.4, vy: p.uy * (3 + Math.random() * 4) + (Math.random() - 0.5) * 1.4, g: 0.1, l: 18 + Math.random() * 12, c: ['#f0c48a', '#a85a26', '#fff3dc'][q % 3], z: 3 }); }
         if (p.an === 5) { snd('jab'); } if (p.an === 7) { snd(p.aq % 8 < 4 ? 'jab' : 'whiff'); if (near) FX.shake = Math.max(FX.shake, 2.4); }
         if (p.an === 8) snd('drop'); if (p.an === 9) snd('drop');
         if (p.an === 10) { snd('slam'); FX.puff(x, by, 14, '#fff5d6', 1.8); FX.ring(x, by - 4, S.light, 40); FX.shake = Math.max(FX.shake, 5); chips(x, by, 10); }
@@ -56,10 +56,15 @@ const Power = (() => {
   function beam(x, y, ux, uy, L, w, t) {
     g.save(); g.translate(x, y); g.rotate(Math.atan2(uy, ux));
     const edge = (W, c, f, a) => { g.beginPath(); g.moveTo(6, -W * 0.5); for (let q = 0; q <= L; q += 8) g.lineTo(q + 8, -W * (q < 14 ? 0.5 + q / 28 : 1) - Math.sin(q * f + t * 1.1) * a); g.arc(L + 6, 0, W, -1.57, 1.57); for (let q = L; q >= 0; q -= 8) g.lineTo(q + 8, W * (q < 14 ? 0.5 + q / 28 : 1) + Math.sin(q * f - t * 1.2) * a); g.closePath(); g.fillStyle = c; g.fill(); };
-    edge(w + 4, '#3a1060', 0.09, 2.4); edge(w + 2, '#e23a9c', 0.09, 2.4); edge(w * 0.74, '#ff9fd8', 0.13, 1.8); edge(w * 0.42, '#ffffff', 0.17, 1.2);
-    for (let k = 0; k < 18; k++) { const q = ((rnd(k) * L + t * (9 + rnd(k + 9) * 5)) % Math.max(20, L)), v = (rnd(k + 40) - 0.5) * w * 1.7, r = 1.4 + rnd(k + 70) * 2.6; Hero.oval(g, q + 8, v, r, r, '#fff'); Hero.oval(g, q + 8, v, r * 0.62, r * 0.62, '#ffc2e8'); }
-    for (let k = 0; k < 11; k++) { const a = k * 0.6 + t * 0.4, r = w * (0.7 + rnd(k + t) * 0.6); Hero.oval(g, L + 6 + Math.cos(a) * r * 0.6, Math.sin(a) * r * 1.2, 5 + rnd(k) * 4, 5 + rnd(k) * 4, k % 2 ? '#fff' : '#ffc2e8'); }
-    g.restore();
+    edge(w + 4, '#3d1a0a', 0.09, 2.4); edge(w + 2, '#a85a26', 0.09, 2.4); edge(w * 0.8, '#d99a5e', 0.13, 1.8); edge(w * 0.5, '#f6d9a8', 0.17, 1.4); edge(w * 0.22, '#fffaf0', 0.2, 0.8);
+    g.lineCap = 'round'; for (let k = 0; k < 5; k++) { g.beginPath(); for (let q = 6; q < L; q += 10) { const v = Math.sin(q * 0.05 + k * 1.3 - t * 0.5) * w * 0.62; q === 6 ? g.moveTo(q, v) : g.lineTo(q, v); } g.lineWidth = 1.3; g.strokeStyle = k % 2 ? '#fff1d255' : '#8a451a66'; g.stroke(); }
+    for (let k = 0; k < 18; k++) { const q = ((rnd(k) * L + t * (9 + rnd(k + 9) * 5)) % Math.max(20, L)), v = (rnd(k + 40) - 0.5) * w * 1.7, r = 1.4 + rnd(k + 70) * 2.6; Hero.oval(g, q + 8, v, r, r, '#fff'); Hero.oval(g, q + 8, v, r * 0.62, r * 0.62, '#f0c48a'); }
+    for (let k = 0; k < 11; k++) { const a = k * 0.6 + t * 0.4, r = w * (0.7 + rnd(k + t) * 0.6); Hero.oval(g, L + 6 + Math.cos(a) * r * 0.6, Math.sin(a) * r * 1.2, 5 + rnd(k) * 4, 5 + rnd(k) * 4, k % 2 ? '#fff' : '#f0c48a'); }
+    for (let k = 0; k < 7; k++) { const q = (rnd(k + 90) * L + t * 11) % Math.max(20, L), v = (rnd(k + 60) - 0.5) * w * 1.3; g.save(); g.translate(q, v); g.rotate(t * 0.2 + k); k % 2 ? Hero.oval(g, 0, 0, 2.6, 1.4, '#6f9a3c') : (g.fillStyle = '#6b2f12', g.fillRect(-3.4, -0.9, 6.8, 1.8)); g.restore(); }
+    g.restore(); steam(x, y, ux, uy, L, w, t);
+  }
+  function steam(x, y, ux, uy, L, w, t) {
+    if (w < 8) return; for (let k = 0; k < 12; k++) { const u = (t * 0.022 + rnd(k)) % 1, q = rnd(k + 30) * L, X = x + ux * q + Math.sin(t * 0.08 + k) * 5, Y = y + uy * q - w - u * 34; g.globalAlpha = (1 - u) * 0.4; Hero.oval(g, X, Y, 4 + u * 8, 3 + u * 6, '#fff'); } g.globalAlpha = 1;
   }
   function body(s, p, i, x, y, a, t, mood) {
     if (p.mu > 0 && p.k === 2) {
@@ -78,7 +83,7 @@ const Power = (() => {
       if (p.an === 1 && u < 9) { g.globalAlpha = 1 - u / 10; beam(x, y, p.ux, p.uy, Math.max(12, (p.len || 60) * Math.min(1, u / 4)), 5.5 - u * 0.4, t); g.globalAlpha = 1; }
       if (p.k === 0 && p.am > 0) {
         const w = Sim.GA.wind, q = Sim.GA.beam - p.am;
-        if (q <= w) { const z = q / w, r = 3 + z * 15 + Math.sin(t * 1.3) * 1.5, X = x + p.ux * (14 + z * 6), Y = y + p.uy * (14 + z * 6); for (let k = 0; k < 12; k++) { const a = k * 0.52 + t * 0.05, d = (1 - (t * 0.06 + rnd(k)) % 1) * 60; g.save(); g.translate(X + Math.cos(a) * d, Y + Math.sin(a) * d); g.rotate(a); g.globalAlpha = 0.8 * (1 - d / 64); R(0, -1, 14, 2, k % 2 ? '#fff' : '#ff9fd8'); g.restore(); } g.globalAlpha = 1; for (const [f, c] of [[1.5, '#e23a9c66'], [1, '#e23a9c'], [0.72, '#ff9fd8'], [0.42, '#fff']]) Hero.oval(g, X, Y, r * f, r * f, c); for (let k = 0; k < 6; k++) { const a = k + t * 0.2; Hero.oval(g, X + Math.cos(a) * r, Y + Math.sin(a) * r, 2, 2, '#fff'); } }
+        if (q <= w) { const z = q / w, r = 3 + z * 15 + Math.sin(t * 1.3) * 1.5, X = x + p.ux * (14 + z * 6), Y = y + p.uy * (14 + z * 6); for (let k = 0; k < 12; k++) { const a = k * 0.52 + t * 0.05, d = (1 - (t * 0.06 + rnd(k)) % 1) * 60; g.save(); g.translate(X + Math.cos(a) * d, Y + Math.sin(a) * d); g.rotate(a); g.globalAlpha = 0.8 * (1 - d / 64); R(0, -1, 14, 2, k % 2 ? '#fff' : '#f0c48a'); g.restore(); } g.globalAlpha = 1; for (const [f, c] of [[1.5, '#a85a2666'], [1, '#a85a26'], [0.72, '#f0c48a'], [0.42, '#fff']]) Hero.oval(g, X, Y, r * f, r * f, c); for (let k = 0; k < 6; k++) { const a = k + t * 0.2; Hero.oval(g, X + Math.cos(a) * r, Y + Math.sin(a) * r, 2, 2, '#fff'); } }
         else { const k = Math.min(1, (q - w) / 5, p.am / 8); beam(x + p.ux * 10, y + p.uy * 10, p.ux, p.uy, (p.len || 200) * Math.min(1, (q - w) / 6), 17 * k, t); }
       }
       if (p.an === 5 && u < 10 && p.k === 2) { const L = 14 + Math.sin(u / 10 * Math.PI) * 18; g.save(); g.translate(x, y); if (p.f < 0) g.scale(-1, 1); Hero.arm(g, [[8, 0], [L * 0.7, 2], [L, 0]], '#f5a83a', '#a8560f', 0.5); Hero.fist(g, L + 4, 0, 6); g.restore(); }
@@ -86,7 +91,7 @@ const Power = (() => {
       if (p.an === 14 && u < 18) { const z = 1 - u / 18; g.globalAlpha = Math.min(1, z * 2); g.save(); g.translate(x + p.f * (26 + u * 4), y); if (p.f < 0) g.scale(-1, 1); Hero.fist(g, 0, 0, 24, '#a8602f', '#5d2f17'); g.restore(); g.globalAlpha = 1; }
       if (p.an === 15 && u < 22) { const z = 1 - u / 22, L = 40 + u * 9; g.globalAlpha = Math.min(1, z * 1.6); for (let k = 0; k < 5; k++) { const d = L - k * 16; if (d < 10) continue; g.lineWidth = (6 - k) * z + 1; g.strokeStyle = k % 2 ? '#ffd23f' : '#fff'; g.beginPath(); g.ellipse(x + p.f * d, y, 8 + d * 0.1, 22 + d * 0.33, 0, 0, TAU); g.stroke(); } g.save(); g.translate(x + p.f * Math.min(60, 18 + u * 8), y); if (p.f < 0) g.scale(-1, 1); Hero.fist(g, 0, 0, 16); g.restore(); g.globalAlpha = 1; }
       if (p.k === 2 && p.an === 6 && p.am > 8) { const X = x + p.f * 12, Y = y - 6, z = Math.sin(t * 0.4) * 0.3 + 1; for (let k = 0; k < 4; k++) { g.save(); g.translate(X, Y); g.rotate(k * 0.785 + t * 0.03); R(-12 * z, -0.7, 24 * z, 1.4, '#fff'); g.restore(); } }
-      if (p.mu > 0) { const w = 30; R(x - w / 2 - 1, pos[i][1] - 62, w + 2, 5, INK); R(x - w / 2, pos[i][1] - 61, w * p.mu / Sim.GA.form, 3, '#ffd23f'); if (s.bo && s.bo.st === 3) for (let k = 0; k < 3; k++) { R(x - 11 + k * 8, pos[i][1] - 70, 6, 5, INK); R(x - 10 + k * 8, pos[i][1] - 69, 4, 3, k < p.hp ? '#ff4d5e' : '#4a4458'); } }
+      if (p.mu > 0) { const w = 30; R(x - w / 2 - 1, pos[i][1] - 62, w + 2, 5, INK); R(x - w / 2, pos[i][1] - 61, w * p.mu / Sim.GA.form, 3, '#ffd23f'); if (s.bo && s.bo.st === 3) { const hn = s.n === 1 ? 5 : 3; for (let k = 0; k < hn; k++) { const hx = x + (k - hn / 2) * 8; R(hx + 1, pos[i][1] - 70, 6, 5, INK); R(hx + 2, pos[i][1] - 69, 4, 3, k < p.hp ? '#ff4d5e' : '#4a4458'); } } }
       else if (i !== ME() && p.ga > 2 && !G.rp) { R(x - 10, pos[i][1] + 3, 20, 4, INK); R(x - 9, pos[i][1] + 4, 18 * p.ga / 100, 2, p.ga >= 100 && (t >> 3) % 2 ? '#fff' : Art.SNACKS[p.k].light); }
     });
   }
@@ -104,7 +109,7 @@ const Power = (() => {
       const z = h / 10, X = W * 0.27 + (1 - u) * W * 0.5 - c.t * 0.35, E = Hero.EYE[c.k]; g.save(); g.translate(X, y); g.rotate(-0.06); g.scale(z, z); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(Hero.body(c.k), -E[0] - Hero.PADX, -E[1] - Hero.PADY, 24 + Hero.PADX * 2, 26 + Hero.PADY * 2); Hero.face(g, c.k, 'rage', 0, 0, 0); g.restore(); g.imageSmoothingEnabled = false;
       g.fillStyle = '#ffffffcc'; g.globalAlpha = Math.max(0, 1 - c.t / 6); g.fillRect(0, y - h, W, h * 2); g.globalAlpha = 1; g.restore();
       g.lineWidth = 2; g.strokeStyle = '#fff'; for (const q of [-1, 1]) { g.beginPath(); g.moveTo(0, y + q * h / 2 + 10); g.lineTo(W, y + q * h / 2 - 10); g.stroke(); }
-      const n = Math.min(1, Math.max(0, c.t - 5) / 6); if (n > 0) { g.save(); g.beginPath(); g.rect(0, 0, W, H); g.globalAlpha = n * o; const sz = Math.min(h * 0.36, W / 19); loud(S.move, W * 0.68 + (1 - n) * 60, y - 3, sz * (1 + (1 - n)), '#fff', -0.045); if (!c.mine && !s.so) loud(label(c.i), W * 0.68, y + sz * 0.85, sz * 0.42, S.light, -0.045); g.restore(); }
+      const n = Math.min(1, Math.max(0, c.t - 5) / 6); if (n > 0) { g.save(); g.beginPath(); g.rect(0, 0, W, H); g.globalAlpha = n * o; const sz = Math.min(h * 0.36, W / 19); loud(S.move, W * 0.68 + (1 - n) * 60, y - 3, sz * (1 + (1 - n)), '#fff', -0.045); if (!c.mine) loud(label(c.i), W * 0.68, y + sz * 0.85, sz * 0.42, S.light, -0.045); g.restore(); }
     }
   }
   function frames() {
