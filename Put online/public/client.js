@@ -276,6 +276,7 @@ const FX = {
       a.rt = (a.rt || 0) + 1;
     });
     if (pv) {
+      if (s.n > 1) { s.P.forEach((p, i) => { const w = pv.wait[i]; if (p.wait && !w) { Sound.play('warn'); const b = s.bo && s.bo.st === 3, nm = label(i); if (b) { G.say = { t: 100, s: 'THE BOSS HEALS!' }; this.ring(s.bo.x, s.bo.y, '#8ee36b', 90); } if (i !== ME() && !s.over) G.hint = { t: 420, s: nm + (b ? ' is out of respawns. Beat the boss without them' : ' is out of respawns. Reach the next flag to bring them back. Stuck? Hold R') }; } if (!p.wait && w && !p.dead) { this.ring(Sim.cx(p), Sim.cy(p), '#ffd23f', 50); this.say(Sim.cx(p), p.y - 16, 'BACK IN!'); Sound.play('check'); } }); if (s.over && !pv.over) { Sound.play('roar'); G.hint = null; } }
       s.coins.forEach((c, i) => { if (c && !pv.coins[i]) { const q = D.coins[i]; this.burst(q.x * T + 8, q.y * T + 8, 20, ['#ffd23f', '#fff0a8', '#fff'], 2.2, 0.6, 0.06); this.ring(q.x * T + 8, q.y * T + 8, '#ffd23f', 28); Sound.play('coin'); } });
       if (s.cp > pv.cp) { const c = D.cps[s.cp]; this.burst(c.x * T + 8, c.y * T - 30, 26, ['#ffd23f', '#e23d3d', '#29a99b', '#fff4dc'], 2.4, 1.5); Sound.play('check'); }
       s.D.forEach((v, i) => { if (v && !pv.D[i]) Sound.play('door'); }); if (s.n === 1) D.plates.forEach((q, i) => { if (q.tm && s.S[i] > 0 && s.S[i] < q.tm - 2 && s.S[i] % 20 === 0) Sound.play('tick3'); });
@@ -284,7 +285,7 @@ const FX = {
       s.E.forEach((e, i) => {
         const o = pv.E[i], x = Sim.cx(e), y = e.y + e.h; if (!o) return; const C = FOEC[e.k];
         if (e.dead && !o.dead) {
-          if (e.how === 'stomp') { Sound.play('squash'); this.ring(x, y - 6, '#fff', 26); this.say(x, y - 22, ['SPLAT!', 'CRUNCH!', 'BONK!', 'YUM!'][(s.t + i) % 4]); this.shake = Math.max(this.shake, 4); } else Sound.play(e.how === 'water' ? 'flood' : 'smallboom');
+          if (e.how === 'stomp') { Sound.play('squash'); this.ring(x, y - 6, '#fff', 26); if (0) this.say(x, y - 22, ['SPLAT!', 'CRUNCH!', 'BONK!', 'YUM!'][(s.t + i) % 4]); this.shake = Math.max(this.shake, 4); } else Sound.play(e.how === 'water' ? 'flood' : 'smallboom');
           this.burst(x, y - 8, 22, C, 2.6, 1.2);
         } else if (!e.dead && o.dead) { this.puff(x, y, 10, '#fff4dc', 1); Sound.play('spawn'); }
         if (e.hb >= 0 && o.hb < 0) Sound.play('squeak'); if (e.thr > 60 && !o.thr) Sound.play('throw');
@@ -305,7 +306,7 @@ const FX = {
       if (s.bo && pv.bo) this.boss(s, D, pv.bo);
       if (s.win && !pv.win) Sound.play('win');
     }
-    this.prev = { coins: s.coins.slice(), cp: s.cp, D: s.D.slice(), I: s.I.slice(), X: s.X.slice(), Q: s.Q.slice(), T: s.T, E: s.E.map(e => ({ dead: e.dead, hb: e.hb, thr: e.thr, ch: e.ch, st: e.st, rd: e.rd, g: e.g })), bp: s.P.map(p => p.bp), ck: s.ck ? { ...s.ck } : null, cz: s.cz ? { e: s.cz.e.slice(), t: s.cz.t, ring: s.cz.ring, pr: s.cz.pr.map(q => [q.x, q.y]) } : null, tp: s.P.map(p => p.tp), pk: s.P.map(p => p.st.prank), bo: s.bo ? { ...s.bo, pr: s.bo.pr.length, sh: s.bo.sh.map(q => ({ ...q })), K: s.K.slice(), ph: s.bo.ph, php: s.P.map(p => p.hp), pwc: s.P.map(p => p.wc), pwp: s.P.map(p => p.wp) } : null, win: s.win };
+    this.prev = { wait: s.P.map(p => p.wait), over: s.over, coins: s.coins.slice(), cp: s.cp, D: s.D.slice(), I: s.I.slice(), X: s.X.slice(), Q: s.Q.slice(), T: s.T, E: s.E.map(e => ({ dead: e.dead, hb: e.hb, thr: e.thr, ch: e.ch, st: e.st, rd: e.rd, g: e.g })), bp: s.P.map(p => p.bp), ck: s.ck ? { ...s.ck } : null, cz: s.cz ? { e: s.cz.e.slice(), t: s.cz.t, ring: s.cz.ring, pr: s.cz.pr.map(q => [q.x, q.y]) } : null, tp: s.P.map(p => p.tp), pk: s.P.map(p => p.st.prank), bo: s.bo ? { ...s.bo, pr: s.bo.pr.length, sh: s.bo.sh.map(q => ({ ...q })), K: s.K.slice(), ph: s.bo.ph, php: s.P.map(p => p.hp), pwc: s.P.map(p => p.wc), pwp: s.P.map(p => p.wp) } : null, win: s.win };
   },
   chaos(s, D, pv) {
     const c = s.cz, o = pv.cz; if (!o) return; const n = Sim.chaosAt(c, D, s.n === 1), hit = v => o.t < v && c.t >= v;
@@ -493,7 +494,7 @@ function drawBoss(s, D, t) {
 }
 function fightFx(s, D, t, pos) {
   const b = s.bo, d = D.boss, BS = BOSS[d.type], ice = BS.cold, x0 = d.x0 * T, w = 30 * T, fy = 20 * T;
-  const X = d.rack * T; R(X, fy - 34, 32, 34, INK); R(X + 1, fy - 33, 30, 32, '#8a5230'); for (let k = 0; k < 3; k++) { R(X + 3, fy - 24 + k * 10, 26, 2, '#5c3a28'); Art.weapon(g, Sim.WEAPONS[1 + ((t >> 6) + k * 4) % 12].id, X + 16, fy - 28 + k * 10); }
+  const X = d.rack * T; R(X, fy - 34, 32, 34, INK); R(X + 1, fy - 33, 30, 32, '#8a5230'); for (let k = 0; k < 3; k++) { R(X + 3, fy - 24 + k * 10, 26, 2, '#5c3a28'); Art.weapon(g, Sim.WEAPONS[Sim.PICK[((t >> 6) + k * 2) % 5]].id, X + 16, fy - 28 + k * 10); }
   const me = s.P[ME()]; if (me && Math.abs(Sim.cx(me) - X - 16) < 26 && me.g) bubble(X + 16, fy - 42, 'E: ' + Sim.WEAPONS[me.wp].name, '#ffd23f');
   for (const x of b.rain) { if ((t >> 2) % 2) { R(x - 1, view.y, 2, fy - view.y, '#ff4d5e88'); } R(x - 7, fy - 3, 14, 3, '#ff4d5e'); }
   if (b.lz) { const y = b.lz[0]; if (b.lz[1]) { R(x0, y - 5, w, 10, '#ff3fa455'); R(x0, y - 3, w, 6, '#ff3fa4'); R(x0, y - 1, w, 2, '#fff'); } else if ((t >> 2) % 2) R(x0, y - 1, w, 2, '#ff4d5e88'); for (const X of [x0, x0 + w - 8]) { R(X, y - 7, 8, 14, INK); R(X + 1, y - 6, 6, 12, '#ff3fa4'); } }
@@ -529,7 +530,8 @@ function bossHud(s, D, t, cine) {
   R(x - 2, y - 2, w + 4, 13, INK); R(x, y, w, 9, '#4a2a2e'); R(x, y, w * lg, 9, '#fff4dc'); R(x, y, w * f, 9, b.ph === 2 ? '#ff3b2a' : b.ph === 1 ? '#f2802a' : '#e23d5d'); R(x, y, w * f, 2, '#ffffff66'); for (const k of [0.33, 0.66]) R(x + w * k - 1, y, 2, 9, INK);
   g.font = '400 13px "Jersey 10",monospace'; g.textAlign = 'left'; g.textBaseline = 'middle'; for (const [a, c] of [[-1, 0], [1, 0], [0, 1], [0, -1]]) { g.fillStyle = INK; g.fillText(name, x + a, y - 9 + c); } g.fillStyle = '#fff'; g.fillText(name, x, y - 9);
   if (b.bal > 1) { R(x + w - 102, y - 14, 104, 8, INK); R(x + w - 100, y - 12, b.bal, 4, '#4cc3f5'); }
-  const me = s.P[ME()]; if (me && me.dead) big(b.wipe ? 'WIPED OUT' : 'BACK IN ' + Math.ceil(me.dead / 60), view.w / 2, view.h * 0.4, 22, '#ff8a6b');
+  const me = s.P[ME()]; if (me && me.dead && !me.wait && !s.over) big('BACK IN ' + Math.ceil(me.dead / 60), view.w / 2, view.h * 0.4, 22, '#ff8a6b');
+  if (me && !me.dead && me.wp > 0 && !G.rp) { const f = G.gun && G.gun.ep === s.ep ? G.gun : (G.gun = { ep: s.ep, n: 0, idle: 0 }); if (me.wc > 0) { f.n++; f.idle = 0; } else f.idle++; if (f.n < 30 || f.idle > 900) bubble(Sim.cx(me) - view.x, me.y - view.y - 24, coarse ? 'Hold SWAP to fire' : 'Hold SHIFT to fire', t % 40 < 20 ? '#ffd23f' : '#fff4dc'); }
   if (G.say) { const u = Math.min(1, (100 - G.say.t) / 6); big(G.say.s, view.w / 2, view.h * 0.27, 18, G.say.t % 8 < 4 ? '#ffd23f' : '#fff'); }
   if (FX.red) { g.globalAlpha = FX.red / 40; R(0, 0, view.w, view.h, '#ff2a3a'); g.globalAlpha = 1; }
 }
@@ -636,10 +638,10 @@ function bubble(x, y, t, c) { g.font = '400 11px "Jersey 10",monospace'; const w
 
 function zoom(v) { if (view.s === v) return; const cx = view.x + view.w / 2, b = view.y + view.h; view.s = v; view.w = cv.width / v; view.h = cv.height / v; view.x = cx - view.w / 2; view.y = b - view.h; }
 function draw() {
-  if (Power.st.hit && Power.st.hit.shot && Power.frames()) return;
+  if (Power.hold()) return; if (Power.st.hit && Power.st.hit.shot && Power.frames()) return;
   const s = G.S, D = G.D, W = Art.WORLDS[D.world], t = G.clock;
   { const want = G.rp ? view.norm + (G.rp.zoom ? 1 : 0) : view.want || view.norm, bz = Math.max(1, Math.floor(Math.min(cv.height / 335, cv.width / 480))), tz = s.bo && s.bo.st >= 1 && s.bo.st < 5 ? Math.min(want, bz) : want; view.base = s.bo && s.bo.st >= 1 && s.bo.st < 5 ? Math.min(view.norm, bz) : view.norm; zoom(tz); }
-  let f = s.P[ME()]; if (!f || f.out && !G.rp) f = s.P.find(p => !p.out && !p.dead) || f || s.P[0];
+  let f = s.P[ME()]; if (!f || (f.out || f.wait) && !G.rp) f = s.P.find(p => !p.out && !p.dead) || f || s.P[0];
   const fi = s.P.indexOf(f), fo = G.off[fi] || [0, 0];
   if (!f.dead) {
     let tx2 = Sim.cx(f) + fo[0] + f.f * (G.rp ? 4 : 22) + f.vx * 8 - view.w / 2, ty = f.y + f.h - 26 + fo[1] - view.h * 0.64;
@@ -667,7 +669,8 @@ function draw() {
   s.E.forEach((e, i) => {
     const o = (G.offE || [])[i] || [0, 0], x = Sim.cx(e) + o[0], y = e.y + e.h + o[1]; if (x < view.x - 30 || x > view.x + view.w + 30) return;
     if (e.dead) { if (e.dead < 16 && e.how === 'stomp') Art.foe(g, e.k, q1(x), q1(y), { t, d: e.d, flat: Math.min(1, e.dead / 4), st: 1, w: D.world }); return; }
-    Art.foe(g, e.k, q1(x), q1(y), { t: t + i * 17, d: e.d, st: e.st || (e.thr > 10 ? 1 : 0), ch: e.k === 5 ? (e.rd >= 0 && Math.abs(e.vx) > 1 ? 40 : 0) : e.ch, held: e.hb >= 0 ? 1 : 0, air: !e.g && e.k !== 2, w: D.world });
+    Art.foe(g, e.k, q1(x), q1(y), { t: t + i * 17, d: e.d, st: e.st || (e.thr > 10 ? 1 : 0), ch: e.k === 5 ? (e.rd >= 0 && Math.abs(e.vx) > 1 ? 40 : 0) : e.ch, held: e.hb >= 0 ? 1 : 0, air: !e.g && e.k !== 2, w: D.world, hot: e.iv > 11, mad: e.go > 0 });
+    if (e.k === 6) { const mx = Sim.MINI.hp[s.n - 1], Y = q1(y) - 21; if (e.go > 0 && e.go < 16) { R(q1(x) - 2, Y - 10, 5, 12, INK); R(q1(x) - 1, Y - 9, 3, 6, '#ff3b2a'); R(q1(x) - 1, Y - 2, 3, 3, '#ff3b2a'); } else if (e.hp < mx) for (let k = 0; k < mx; k++) { R(q1(x) - mx * 2.5 + k * 5, Y, 5, 5, INK); R(q1(x) - mx * 2.5 + k * 5 + 1, Y + 1, 3, 3, k < e.hp ? '#ff4d5e' : '#5c3a3a'); } }
   });
   if (s.cz && s.cz.e.includes('tied')) for (let i = 1; i < s.P.length; i++) if (s.cz.tl & (1 << i)) { const a = pos[i - 1], b = pos[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]), sag = Math.min(s.P[i].g || s.P[i - 1].g ? 8 : 24, Math.max(0, 104 - L) * 0.25); for (let k = 0; k <= 26; k++) { const u = k / 26, X = a[0] + (b[0] - a[0]) * u, Y = a[1] - 11 + (b[1] - a[1]) * u + sag * 4 * u * (1 - u); R(q1(X) - 2, q1(Y) - 2, 5, 5, INK); R(q1(X) - 1, q1(Y) - 1, 3, 3, k % 2 ? '#ffd23f' : '#e23d3d'); } }
   Power.behind(s, t, pos); s.P.forEach((p, i) => rope(s, D, i, pos));
@@ -699,7 +702,7 @@ function draw() {
   const edge = (x, y, c, k, i) => { if (cine) return; const X = x - view.x, Y = y - view.y; if (X > -6 && X < view.w + 6 && Y > -6 && Y < view.h + 6) return; const ex = Math.max(18, Math.min(view.w - 18, X)), ey = Math.max(38, Math.min(view.h - 19, Y)); R(ex - 15, ey - 16, 30, 32, INK); R(ex - 14, ey - 15, 28, 30, c); if (k >= 0) Art.character(g, { k, skin: skinOf(i), x: ex, y: ey + 14, t }); };
   s.P.forEach((p, i) => { if (i !== ME() && !p.dead && !p.out) edge(pos[i][0], pos[i][1] - 14, Art.SNACKS[p.k].light, p.k, i); });
   if (Power.st.hit && !Power.st.hit.shot && Power.frames()) { view.x = cx; view.y = cy; return; }
-  if (s.cz && !s.win) chaosHud(s, D, t, pos); Power.hud(s, t);
+  if (s.cz && !s.win) chaosHud(s, D, t, pos); Power.hud(s, t); if (s.n > 1 && !G.rp && !cine) livesHud(s, t);
   if (G.hint && !G.rp) { if (--G.hint.t <= 0) G.hint = null; else bubble(view.w / 2, view.h - 48, G.hint.s, '#ffd98a'); }
   if (s.bo) { bossHud(s, D, t, cine); if (!G.rp && s.bo.st > 1 && s.bo.st < 5) yellDraw(s.bo, t, cine); }
   if (locked() && !cine) { const X = q1(mouse.x * view.dpr / view.s), Y = q1(mouse.y * view.dpr / view.s), c = me ? Art.SNACKS[me.k].rope : '#fff', k = Math.max(1, 3 / view.s); for (const [a, b, w, h] of [[-6, -1, 4, 2], [2, -1, 4, 2], [-1, -6, 2, 4], [-1, 2, 2, 4]]) { R(X + (a - 1) * k, Y + (b - 1) * k, (w + 2) * k, (h + 2) * k, INK); R(X + a * k, Y + b * k, w * k, h * k, G.aimAt ? '#ffd23f' : c); } }
@@ -709,26 +712,38 @@ function draw() {
   view.x = cx; view.y = cy;
 }
 const loud = (txt, x, y, sz, c, rot = 0) => { g.save(); g.translate(x, y); if (rot) g.rotate(rot); g.font = `400 ${sz}px Bungee,monospace`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = sz / 4.5; g.strokeStyle = INK; const w = g.measureText(txt).width, k = Math.min(1, (view.w - 20) / w); g.scale(k, k); g.strokeText(txt, 0, sz / 14); g.fillStyle = c; g.fillText(txt, 0, 0); g.restore(); };
+function livesHud(s, t) {
+  const W = view.w, H = view.h, me = s.P[ME()]; if (s.win) return;
+  s.P.forEach((p, i) => {
+    const x = 5, y = coarse ? 34 + i * 19 : H - 6 - (s.n - i) * 19, S = Art.SNACKS[p.k]; R(x, y, 62, 17, INK); R(x + 1, y + 1, 60, 15, p.wait ? '#4a4458' : i === ME() ? '#fff4dc' : '#d9ccb0');
+    g.save(); if (p.wait) g.globalAlpha = 0.45; g.translate(x + 11, y + 15); g.scale(0.5, 0.5); Art.character(g, { k: p.k, skin: skinOf(i), x: 0, y: 0, t }); g.restore();
+    if (p.wait) { g.font = '400 11px "Jersey 10",monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText('WAITING', x + 41, y + 9); }
+    else for (let q = 0; q < Sim.LIVES; q++) { const X = x + 23 + q * 13, on = q < p.lv; R(X, y + 4, 10, 9, INK); R(X + 1, y + 5, 8, 7, on ? S.col : '#8a8292'); if (on) R(X + 1, y + 5, 8, 2, '#ffffff77'); }
+  });
+  if (s.over) { const b = s.bo && s.bo.st === 3, u = Math.min(1, (170 - s.over) / 10); g.globalAlpha = 0.72 * u; R(0, H * 0.28, W, H * 0.34, INK); g.globalAlpha = u; loud('EVERYONE IS OUT', W / 2, H * 0.4, 30 * (1 + (1 - u) * 1.4), '#ff5a3c', -0.03); loud(b ? 'The boss fight starts again' : 'Back to the start of the level', W / 2, H * 0.53, 13, '#fff'); g.globalAlpha = 1; return; }
+  if (me && me.wait) { const b = s.bo && s.bo.st === 3; loud('OUT OF RESPAWNS', W / 2, H * 0.24, 20, '#ffd23f'); loud(b ? 'You come back if your team beats the boss' : 'You come back at the next flag', W / 2, H * 0.24 + 19, 11, '#fff'); }
+  else if (me && me.dead && !(s.bo && s.bo.st === 3)) loud(me.lv === 0 ? 'LAST LIFE' : me.lv + (me.lv === 1 ? ' RESPAWN' : ' RESPAWNS') + ' LEFT', W / 2, H * 0.3, 18, me.lv === 0 ? '#ff5a3c' : '#ffd23f');
+}
 const shade = document.createElement('canvas');
 function chaosHud(s, D, t, pos) {
   const c = s.cz, n = Sim.chaosAt(c, D, s.n === 1), C = Sim.CHAOS, W = view.w, H = view.h;
   if (c.e.includes('dark')) {
-    const z = 4, w = Math.ceil(W / z), h = Math.ceil(H / z); if (shade.width !== w || shade.height !== h) { shade.width = w; shade.height = h; } const x = shade.getContext('2d'), u = Math.min(1, (Sim.CL.on - n.left) / 30, n.left / 30); x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, w, h); x.fillStyle = `rgba(4,3,14,${0.965 * u})`; x.fillRect(0, 0, w, h); x.globalCompositeOperation = 'destination-out';
+    const z = 4, w = Math.ceil(W / z), h = Math.ceil(H / z); if (shade.width !== w || shade.height !== h) { shade.width = w; shade.height = h; } const x = shade.getContext('2d'), u = Math.min(1, (n.len - n.left) / 30, n.left / 30); x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, w, h); x.fillStyle = `rgba(4,3,14,${0.965 * u})`; x.fillRect(0, 0, w, h); x.globalCompositeOperation = 'destination-out';
     s.P.forEach((p, i) => { if (p.dead || p.out) return; const X = (pos[i][0] - view.x) / z, Y = (pos[i][1] - 13 - view.y) / z; for (const [r, a] of [[19, 0.4], [15, 0.6], [11, 1]]) { x.globalAlpha = a; x.beginPath(); x.arc(X, Y, r + Math.sin(t * 0.1 + i) * 0.5, 0, 7); x.fill(); } }); x.globalAlpha = 1;
     for (const e of s.E) if (!e.dead) { x.fillRect((Sim.cx(e) - view.x) / z - 1, (Sim.cy(e) - view.y) / z - 1, 1, 1); x.fillRect((Sim.cx(e) - view.x) / z + 1, (Sim.cy(e) - view.y) / z - 1, 1, 1); }
     g.imageSmoothingEnabled = false; g.drawImage(shade, 0, 0, w * z, h * z);
   }
   if (c.e.length) { const a = 0.35 + 0.25 * Math.sin(t * 0.12), col = HUES[(t >> 5) % 6]; g.globalAlpha = a; R(0, 0, W, 3, col); R(0, H - 3, W, 3, col); R(0, 0, 3, H, col); R(W - 3, 0, 3, H, col); g.globalAlpha = 1; }
-  if (c.t > 130 && c.t < Sim.CL.lead) { const u = Math.min(1, (c.t - 130) / 9), z = Math.min(1, (Sim.CL.lead - c.t) / 12); g.globalAlpha = 0.45 * z; R(0, H * 0.3, W, H * 0.3, INK); g.globalAlpha = z; loud('CHAOS MODE', W / 2 + Math.sin(t * 1.7) * 1.5, H * 0.42, 44 * (1 + (1 - u) * 2.5), HUES[(t >> 3) % 6], -0.05); if (c.t > 170) loud('Something new every 30 seconds', W / 2, H * 0.54, 11, '#fff'); g.globalAlpha = 1; }
+  if (c.t > 130 && c.t < Sim.CL.lead) { const u = Math.min(1, (c.t - 130) / 9), z = Math.min(1, (Sim.CL.lead - c.t) / 12); g.globalAlpha = 0.45 * z; R(0, H * 0.3, W, H * 0.3, INK); g.globalAlpha = z; loud('CHAOS MODE', W / 2 + Math.sin(t * 1.7) * 1.5, H * 0.42, 44 * (1 + (1 - u) * 2.5), HUES[(t >> 3) % 6], -0.05); if (c.t > 170) loud('Surprises at random. Stay ready', W / 2, H * 0.54, 11, '#fff'); g.globalAlpha = 1; }
   else if (n.next.length) { const q = Math.ceil(n.left / 60), v = 1 - n.left % 60 / 60, y = H * 0.25; loud(n.next.map(k => C[k][0]).join(' + '), W / 2, y, 24, '#ffd23f', -0.02); loud(n.next.length > 1 ? 'Both at once. Good luck' : C[n.next[0]][1], W / 2, y + 20, 10, '#fff'); loud(q, W / 2, y + 46, 22 * (1.5 - v * 0.5), '#ff8a6b'); }
-  else if (c.e.length && !G.rp) { const txt = c.e.map(k => C[k][0]).join(' + '); g.font = '400 12px "Jersey 10",monospace'; const w = Math.max(90, g.measureText(txt).width + 16), x = Math.round(W / 2 - w / 2), y = 8 + (view.h < 240 ? 18 : 0); R(x - 1, y - 1, w + 2, 22, INK); R(x, y, w, 20, '#6b2fa0'); R(x, y + 16, w * n.left / Sim.CL.on, 4, '#ffd23f'); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, W / 2, y + 8);
+  else if (c.e.length && !G.rp) { const txt = c.e.map(k => C[k][0]).join(' + '); g.font = '400 12px "Jersey 10",monospace'; const w = Math.max(90, g.measureText(txt).width + 16), x = Math.round(W / 2 - w / 2), y = 8 + (view.h < 240 ? 18 : 0); R(x - 1, y - 1, w + 2, 22, INK); R(x, y, w, 20, '#6b2fa0'); R(x, y + 16, w * n.left / n.len, 4, '#ffd23f'); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, W / 2, y + 8);
     if (c.e.includes('chairs')) { const z = n.left % Sim.CL.ring; if (z < 121 && n.left > 30) loud('SWAP IN ' + Math.ceil(z / 60 + 0.01), W / 2, H * 0.22, 18, z % 20 < 10 ? '#ffd23f' : '#fff'); }
-    if (c.e.includes('back') && n.left > Sim.CL.on - 120) loud('LEFT IS RIGHT', W / 2, H * 0.22, 18, '#ffd23f'); }
+    if (c.e.includes('back') && n.left > n.len - 120) loud('LEFT IS RIGHT', W / 2, H * 0.22, 18, '#ffd23f'); }
 }
 
 const fmt = e => {
   const nm = i => (G.rp.pl[i] || { name: 'Someone' }).name, A = nm(e.i), Z = e.who >= 0 ? nm(e.who) : '';
-  const M = { prank: Z + ' fed ' + A + ' to a monster', boom: Z ? Z + '\'s order got ' + A + ' too' : A + ' held the order too long', rammed: Z + ' parked a goat on ' + A, thrown: 'Goats have no brakes, ' + A, spill: A + ' spilled the order', catch: 'What a catch, ' + A, squash: A + ' made a snack of it', foe0: A + ' lost to a falafel', foe1: A + ' lost to an onion', foe2: A + ' got swatted by a fly', foe3: 'Not a pillow, ' + A, foe4: A + ' met the goat', water: Art.WORLDS[G.D.world].hot ? A + ' got deep fried' : A + ' cannot swim', fall: A + ' found the floor', spike: A + ' sat on something sharp', jet: A + ' is well done', laser: A + ' is extra crispy', lava: 'Soup of the day: ' + A, boss: A + ' got served', clean: 'No funny deaths. Suspicious' };
+  const M = { prank: Z + ' fed ' + A + ' to a monster', boom: Z ? Z + '\'s order got ' + A + ' too' : A + ' held the order too long', rammed: Z + ' parked a goat on ' + A, thrown: 'Goats have no brakes, ' + A, spill: A + ' spilled the order', catch: 'What a catch, ' + A, squash: A + ' made a snack of it', foe0: A + ' lost to a falafel', foe1: A + ' lost to an onion', foe2: A + ' got swatted by a fly', foe3: 'Not a pillow, ' + A, foe4: A + ' met the goat', foe6: A + ' lost to the smallest one here', water: Art.WORLDS[G.D.world].hot ? A + ' got deep fried' : A + ' cannot swim', fall: A + ' found the floor', spike: A + ' sat on something sharp', jet: A + ' is well done', laser: A + ' is extra crispy', lava: 'Soup of the day: ' + A, boss: A + ' got served', clean: 'No funny deaths. Suspicious' };
   if (e.mt && (e.why === 'water' || e.why === 'fall')) return A + ' took the goat swimming'; if (e.fl && (e.why === 'water' || e.why === 'fall')) return A + ' went flying'; return M[e.why] || A + ' had a bad time';
 };
 function replay(c, res) {
@@ -806,8 +821,8 @@ function armory(on) {
   $('armWait').textContent = (wait.length ? 'Waiting for ' + wait.join(' and ') : 'Here it comes...') + ' · ' + Math.max(0, 45 - Math.floor(s.bo.t / 60)) + 's';
   box.classList.remove('hidden'); unlock();
   if (!first && picks === armory.p) return; armory.p = picks;
-  $('guns').replaceChildren(...Sim.WEAPONS.slice(1).map((W, j) => {
-    const i = j + 1, me = s.P[ME()], b = el('button', 'gun' + (me.wp === i && me.rd ? ' on' : '')), c = el('canvas'); c.width = 20; c.height = 15; Art.weapon(c.getContext('2d'), W.id, 10, 7);
+  $('guns').replaceChildren(...Sim.PICK.map(i => {
+    const W = Sim.WEAPONS[i], me = s.P[ME()], b = el('button', 'gun' + (me.wp === i && me.rd ? ' on' : '')), c = el('canvas'); c.width = 20; c.height = 15; Art.weapon(c.getContext('2d'), W.id, 10, 7);
     const bars = el('div', 'bars'); ['Power', 'Speed', 'Range'].forEach((t, q) => { const d = el('span', '', t), v = el('i'); v.style.setProperty('--v', W.bars[q] * 20 + '%'); d.append(v); bars.append(d); });
     const who = el('div', 'who'); s.P.forEach((p, q) => { if (p.wp === i && p.rd) { const d = el('span', '', q === G.me ? 'You' : G.room.players[q].name); d.style.background = Art.SNACKS[p.k].light; who.append(d); } });
     b.append(c, el('strong', '', W.name), el('span', '', W.desc), bars, who); b.onclick = () => { tx({ t: 'weapon', w: i }); Sound.play('equip'); }; return b;

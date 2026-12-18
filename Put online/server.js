@@ -50,8 +50,8 @@ function makeCode() {
 }
 function roll(room, lv) {
   if (Levels.LEVELS[lv].twist !== 'chaos') return 0;
-  if (!room.dry && Math.random() < 0.4) { room.dry = 1; return 0; }
-  room.dry = 0; return crypto.randomInt(1, 1 << 30);
+  if (room.calm > 0 || Math.random() > 0.25) { room.calm = Math.max(0, (room.calm || 0) - 1); return 0; }
+  room.calm = 2; return crypto.randomInt(1, 1 << 30);
 }
 const BEFORE = 190, AFTER = 80, SCORE = { prank: 70, boom: 60, rammed: 44, thrown: 30, foe4: 28, lava: 24, spill: 24, jet: 22, laser: 22, foe0: 18, foe1: 18, foe2: 18, foe3: 18, water: 16, spike: 15, fall: 12, boss: 8, catch: 5, squash: 4 };
 function close(room) { const c = room.rec && room.rec.open; if (c) { room.rec.open = null; if (c.inp.length - c.at > 25 && (!room.rec.best || c.score > room.rec.best.score)) room.rec.best = c; } }
@@ -242,10 +242,10 @@ wss.on('connection', ws => {
       checkSelect(room);
     } else if (m.t === 'weapon' && room.phase === 'play' && room.state.bo && room.state.bo.st === 1) {
       const st = room.state, p = st.P[room.players.indexOf(me)];
-      if (p) { p.wp = int(m.w, 1, 12); p.rd = 1; close(room); room.rec.snaps = []; room.rec.inp = []; sendState(room); }
+      if (p) { p.wp = Sim.PICK.includes(+m.w) ? +m.w : 1; p.rd = 1; close(room); room.rec.snaps = []; room.rec.inp = []; sendState(room); }
     } else if (m.t === 'retry' && room.phase === 'play' && !room.state.win) {
-      Sim.retry(room.state, defOf(room.state)); close(room); room.rec.snaps = []; room.rec.inp = [];
-      broadcast(room, { t: 'note', text: room.state.n === 1 ? 'Back to the checkpoint' : me.name + ' sent everyone to the checkpoint' });
+      const r = Sim.giveUp(room.state, defOf(room.state)); close(room); room.rec.snaps = []; room.rec.inp = [];
+      broadcast(room, { t: 'note', text: room.state.n === 1 ? 'Back to the checkpoint' : me.name + (r === 2 ? ' restarted the level' : ' sent everyone back. That used one respawn each') });
     } else if (m.t === 'lobby' && me.id === room.host && room.phase !== 'lobby') lobby(room);
     else if (m.t === 'e' || m.t === 'p') {
       const now = Date.now();

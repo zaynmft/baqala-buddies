@@ -749,29 +749,37 @@
   ];
 
   const cache = {};
-  const CALM = ['boss', 'lure', 'ride', 'portal', 'glide', 'run', 'laser'];
-  function minis(d, lv) {
+  const CALM = ['boss', 'lure', 'ride', 'portal', 'glide', 'run', 'laser', 'weigh', 'vault', 'shaft', 'cord', 'crate'];
+  function minis(d, lv, one) {
     const at = (x, y) => d.g[y * d.W + x], busy = new Set(), block = (x, w = 1, p = 1) => { for (let i = x - p; i < x + w + p; i++) busy.add(i); };
     for (const k of ['vends', 'jets', 'levers']) for (const q of d[k]) block(q.x, 2, 1);
     for (const k of ['doors', 'plates', 'crates', 'blocks', 'ices', 'pads', 'winds', 'lasers', 'scales', 'frags', 'freezes']) for (const q of d[k]) block(q.x, q.w || 1, 0);
     for (const q of d.foes) if (q.k > 2) block(Math.min(q.x, q.x0), Math.abs(q.x1 - q.x0) + 2, 0);
     for (const q of d.cps) block(q.x - 1, 6, 0);
-    let n = 0;
+    const stop = new Set(); for (const k of ['plates', 'scales', 'frags', 'freezes', 'crates', 'pads', 'jets', 'lasers']) for (const q of d[k]) for (let i = -1; i <= (q.w || 1); i++) stop.add(q.x + i); for (const q of d.cps) for (let i = -1; i < 6; i++) stop.add(q.x + i);
+    const calm = c => CALM.includes(c.type) || c.type === 'post' || one && c.type === 'split'; for (const c of d.secs) if (c.type !== 'boss' && calm(c)) for (let x = c.x; x < c.x + c.w; x++) stop.add(x);
+    const open = x => x >= 0 && x < d.W && !stop.has(x) && (at(x, F) === 1 || at(x, F) === 2) && !at(x, F - 1);
+    const solid = x => at(x, F) === 1 || at(x, F) === 2, reach = (a, b) => {
+      let p = a, q = b; for (let i = 0; i < 14 && open(p - 1); i++) p--; for (let i = 0; i < 14 && open(q); i++) q++;
+      for (let i = 1; i <= 3; i++) if (!solid(p - i)) { p = Math.max(p, p - i + 4); break; } for (let i = 0; i < 3; i++) if (!solid(q + i)) { q = Math.min(q, q + i - 3); break; }
+      return [p, q];
+    };
     for (const c of d.secs) {
-      if (CALM.includes(c.type) || c.type === 'post') continue;
+      if (calm(c)) continue;
       const runs = []; let a = -1;
       for (let x = c.x; x <= c.x + c.w; x++) {
-        const ok = x < c.x + c.w && !busy.has(x) && (at(x, F) === 1 || at(x, F) === 2) && !at(x, F - 1) && !at(x, F - 2) && !at(x, F - 3);
+        const ok = x < c.x + c.w && !busy.has(x) && open(x) && !at(x, F - 2) && !at(x, F - 3);
         if (ok && a < 0) a = x;
-        if (!ok && a >= 0) { if (x - a > (c.type === 'leap' ? 4 : 3)) runs.push([a, x - a]); a = -1; }
+        if (!ok && a >= 0) { const [p, q] = reach(a, x), l = Math.max(a, p), r = Math.min(x, q); if (r - l >= 3 && q - p >= 5) runs.push([l, r - l, p, q]); a = -1; }
       }
-      for (const best of runs.sort((p, q) => q[1] - p[1] || p[0] - q[0]).slice(0, 2)) {
-      const m = best[1] > 8 ? 3 : 2;
-      for (let k = 0; k < m; k++) d.foes.push({ k: 6, x: best[0] + 0.5 + k * (best[1] - 1) / m, y: F, x0: best[0], x1: best[0] + best[1], re: 780 });
-      n += m; }
+      for (const z of runs.sort((p, q) => q[1] - p[1] || p[0] - q[0]).slice(0, 3)) {
+        const m = c.type === 'split' ? 2 : z[1] > 10 ? 4 : z[1] > 6 ? 3 : z[1] > 3 ? 2 : 1;
+        for (let k = 0; k < m; k++) d.foes.push({ k: 6, x: z[0] + 0.5 + k * (z[1] - 1) / m, y: F, x0: z[0], x1: z[0] + z[1], a0: z[2], a1: z[3], re: 1200 });
+      }
     }
-    const e = d.exit.x; if (LEVELS[lv].twist !== 'karak') for (let k = 0; k < 3; k++) d.foes.push({ k: 6, x: e - 1 + k * 1.5, y: F, x0: e - 2, x1: e + 4, re: 780 });
+    const e = d.exit.x; if (LEVELS[lv].twist !== 'karak') for (let k = 0; k < 3; k++) d.foes.push({ k: 6, x: e - 1 + k * 1.5, y: F, x0: e - 2, x1: e + 4, re: 1200 });
     if (d.boss) for (let k = 0; k < 3; k++) d.foes.push({ k: 6, x: d.boss.x0 + 7 + k * 8, y: F, x0: d.boss.x0 + 3, x1: d.boss.x1 - 3, re: 560 });
+    for (const q of d.foes) if (q.k === 6 && q.a0 === undefined) { q.a0 = q.x0; q.a1 = q.x1; }
     d.mini = d.foes.filter(q => q.k === 6).length;
   }
   function def(lv, one) {
@@ -792,7 +800,8 @@
     d.W = x;
     d.g = new Uint8Array(x * ROWS);
     for (const [k, c] of d.tiles) { const [a, r] = k.split(',').map(Number); if (a >= 0 && a < x && r >= 0 && r < ROWS) d.g[r * x + a] = c; }
-    minis(d, lv);
+    minis(d, lv, one);
+    if (!one && d.boss && d.boss.type === 'fish') d.boss.hp = 4400;
     delete d.tiles;
     d.world = L.world; d.scene = L.scene; d.name = L.name; d.karak = L.twist === 'karak'; d.twist = L.twist || '';
     return (cache[key] = d);

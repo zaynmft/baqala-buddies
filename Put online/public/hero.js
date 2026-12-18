@@ -118,12 +118,12 @@ const Hero = (() => {
   }
   const MINI = [['#9fdcf5', '#e2f7ff', '#3f8fc0'], ['#e2472b', '#ff9a6b', '#8f1f14'], ['#8cc94a', '#d8f59a', '#467a1c'], ['#f0c04a', '#fff0a8', '#a8701a'], ['#c05ad8', '#f0b0ff', '#6a2484'], ['#ff6aa8', '#ffc2dc', '#a82a64']];
   function mini(c, o) {
-    const { x, y, t = 0, d = 1, st = 0, air = 0, flat = 0, w = 0 } = o, P = MINI[w % 6]; c.save(); c.translate(x, y); if (d < 0) c.scale(-1, 1); const s = flat ? [1.5, 0.35] : air ? [0.9, 1.14] : [1 + Math.sin(t * 0.25) * 0.06, 1 - Math.sin(t * 0.25) * 0.06]; c.scale(s[0], s[1]); const a = Math.sin(t * 0.3) * 1.2;
+    const { x, y, t = 0, d = 1, st = 0, air = 0, flat = 0, w = 0, hot = 0, mad = 0 } = o, P = hot ? ['#fff', '#fff', '#ffd98a'] : MINI[w % 6]; c.save(); c.translate(x, y); if (d < 0) c.scale(-1, 1); const s = flat ? [1.5, 0.35] : air ? [0.9, 1.14] : [1 + Math.sin(t * 0.25) * 0.06, 1 - Math.sin(t * 0.25) * 0.06]; c.scale(s[0], s[1]); const a = Math.sin(t * 0.3) * 1.2;
     oval(c, -2.6 + a, -0.9, 2, 1.3, INK); oval(c, 2.8 - a, -0.9, 2, 1.3, INK);
     c.beginPath(); if (w % 3 === 0) round(c, -6, -11.6, 12, 10.6, 2); else if (w % 3 === 1) { c.moveTo(-6, -4); c.bezierCurveTo(-7, -10, -2, -12.4, 1, -12); c.quadraticCurveTo(2, -14.6, 5.4, -15); c.quadraticCurveTo(4, -13, 4, -11); c.bezierCurveTo(7, -8, 6.6, -1, 0, -1); c.quadraticCurveTo(-5, -1, -6, -4); } else { for (let k = 0; k < 18; k++) { const q = k * TAU / 18, r = k % 2 ? 6.6 : 5.2; c.lineTo(Math.cos(q) * r, -6.2 + Math.sin(q) * r); } c.closePath(); }
     ink(c, 1.7); c.fillStyle = P[0]; c.fill(); oval(c, -2.4, -8.8, 1.9, 1.2, P[1]); c.fillStyle = P[2] + '66'; c.fillRect(-4.4, -2.6, 9, 1.2);
     if (st || flat) { c.lineWidth = 0.8; for (const q of [-0.6, 3.4]) { c.beginPath(); c.moveTo(q - 1, -7.4); c.lineTo(q + 1, -5.4); c.moveTo(q + 1, -7.4); c.lineTo(q - 1, -5.4); c.stroke(); } }
-    else { for (const q of [-0.8, 3.4]) { oval(c, q, -6.2, 1.7, 1.8, '#fff'); oval(c, q + 0.5, -6, 0.85, 1, INK); } c.lineWidth = 0.9; c.beginPath(); c.moveTo(-2.8, -8.9); c.lineTo(0.2, -7.9); c.moveTo(5.4, -8.9); c.lineTo(2.6, -7.9); c.stroke(); }
+    else { for (const q of [-0.8, 3.4]) { oval(c, q, -6.2, 1.7, 1.8, '#fff'); oval(c, q + 0.5, -6, 0.85, 1, mad ? '#e2231a' : INK); } c.lineWidth = 0.9; c.beginPath(); c.moveTo(-2.8, -8.9); c.lineTo(0.2, -7.9); c.moveTo(5.4, -8.9); c.lineTo(2.6, -7.9); c.stroke(); }
     c.lineWidth = 0.7; c.beginPath(); c.arc(1.3, -2.9, 1, Math.PI, 0); c.stroke(); c.restore();
   }
   return { body, face, steam, chai, drip, muscle, mini, fist, arm, sq, oval, limb, EYE, PADX, PADY, INK, MINI };

@@ -27,7 +27,9 @@
   const BR = 30, WEAK = [[-28, 8], [28, 8]], RING = [[-19, -40], [19, -40]];
   const FOOT = { ice: 60, gold: 44, melon: 44, fish: 44, scorp: 40, claw: 52 };
   const FOE = [{ w: 18, h: 15 }, { w: 15, h: 15 }, { w: 18, h: 13 }, { w: 20, h: 15 }, { w: 22, h: 17 }, { w: 24, h: 17 }, { w: 12, h: 11 }];
-  const GA = { idle: 0.1, hold: 0.55, hit: 20, coin: 30, ready: 24, form: 480, beam: 84, wind: 30, storm: 60, sip: 40 };
+  const GA = { idle: 0.1, hold: 0.55, hit: 20, coin: 30, ready: 24, form: 480, beam: 84, wind: 30, storm: 112, far: 168, sip: 40 };
+  const PICK = [1, 2, 3, 5, 10], LIVES = 3, OVER = 170;
+  const MINI = { hp: [2, 3, 3, 4], run: [1, 1.5, 1.6, 1.7], see: [112, 240, 250, 260] };
   const REACH = 124, FRAG = 42;
 
   const CHAOS = {
@@ -37,7 +39,7 @@
     wind: ['SHAMAL', 'Strong wind, changing its mind'], turbo: ['TURBO KARAK', 'Way too much sugar'], bounce: ['BOUNCY FLOOR', 'Every landing bounces'], chairs: ['MUSICAL CHAIRS', 'You swap places when it rings']
   };
   const CKEYS = Object.keys(CHAOS), CLASH = { moon: 'heavy', heavy: 'moon', tied: 'chairs', chairs: 'tied', back: 'dark', dark: 'back' };
-  const CL = { lead: 270, warn: 180, on: 1080, all: 1800, ring: 270 }, HOT = 1320, BIG = { w: 26, h: 42 };
+  const CL = { lead: 270, warn: 180, ring: 270 }, HOT = 1320, BIG = { w: 26, h: 42 };
 
   const cx = p => p.x + p.w / 2, cy = p => p.y + p.h / 2;
   const over = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
@@ -51,10 +53,15 @@
     return l;
   }
   function chaosAt(c, D, so) {
-    const z = c.t - CL.lead; if (z < 0) return { on: [], next: [], left: -z, k: -1 };
-    const k = Math.floor(z / CL.all), q = z % CL.all, l = bag(c.sd, so), e = [l[k % l.length]];
-    if (D.world >= 3 && k >= 1 || k >= 3) { let j = k + 6; while (e.includes(l[j % l.length]) || CLASH[e[0]] === l[j % l.length]) j++; e.push(l[j % l.length]); }
-    return q < CL.warn ? { on: [], next: e, left: CL.warn - q, k } : q < CL.warn + CL.on ? { on: e, next: [], left: CL.warn + CL.on - q, k } : { on: [], next: [], left: 0, k };
+    let z = c.t - CL.lead, k = 0; if (z < 0) return { on: [], next: [], left: -z, len: 1, k: -1 };
+    const l = bag(c.sd, so), k0 = q => mix(c.sd * 17 + q * 7919);
+    for (;; k++) {
+      const v = k0(k), calm = k ? 1500 + v % 2400 : 120 + v % 1500, len = 720 + (v >>> 12) % 420;
+      if (z < calm) return { on: [], next: [], left: 0, len: 1, k };
+      z -= calm; if (z >= CL.warn + len) { z -= CL.warn + len; continue; }
+      const e = [l[k % l.length]]; if (k && (v >>> 5) % 4 === 0) { let q = k + 6; while (e.includes(l[q % l.length]) || CLASH[e[0]] === l[q % l.length]) q++; e.push(l[q % l.length]); }
+      return z < CL.warn ? { on: [], next: e, left: CL.warn - z, len, k } : { on: e, next: [], left: CL.warn + len - z, len, k };
+    }
   }
 
   function create(lv, n, ep, kinds, sd) {
@@ -62,12 +69,12 @@
     for (let i = 0; i < n; i++) {
       P.push({
         x: 0, y: 0, w: PW, h: PH, vx: 0, vy: 0, rx: 0, ry: 0, k: kinds[i] | 0, g: 0, ice: 0, f: 1, co: 0, bu: 0, pr: 0,
-        R: rope0(), ch: 0, fu: 1, ds: 0, pf: 0, ca: -1, by: -1, dead: 0, out: 0, sup: -1, dx: 0, bn: 0, inv: 0, hp: 3, wp: 0, rd: 0, wc: 0, bq: 0,
+        R: rope0(), ch: 0, fu: 1, ds: 0, pf: 0, ca: -1, by: -1, dead: 0, lv: LIVES, wait: 0, out: 0, sup: -1, dx: 0, bn: 0, inv: 0, hp: 3, wp: 0, rd: 0, wc: 0, bq: 0,
         st: { falls: 0, grap: 0, catch: 0, drop: 0, squash: 0, prank: 0, ride: 0, spill: 0 }, tp: 0, mt: -1, mi: 0, gj: 0, bp: 0, why: '', by2: -1,
         ga: 0, cg: 0, am: 0, an: 0, aq: -99, ux: 1, uy: 0, mu: 0, sm: 0, sj: 0, cd: 0, sq: 0
       });
     }
-    const s = { lv, n, ep, t: 0, win: 0, P, cp: 0, cm: 0, coins: D.coins.map(() => 0), falls: 0, grap: 0, seen: 0, T: 0, cz: sd ? { sd, t: 0, e: [], pr: [], tl: 0, ring: -99, k: 0 } : null, ck: null };
+    const s = { lv, n, ep, t: 0, win: 0, P, cp: 0, cm: 0, coins: D.coins.map(() => 0), falls: 0, grap: 0, seen: 0, over: 0, wipes: 0, T: 0, cz: sd ? { sd, t: 0, e: [], pr: [], tl: 0, ring: -99, k: 0 } : null, ck: null };
     fresh(s, D);
     return s;
   }
@@ -82,7 +89,7 @@
     s.M = D.rails.map(() => ({ p: 0, d: 1, vx: 0, vy: 0 }));
     s.K = D.cords.map(() => 0);
     s.T = 0; s.LV = D.levers.map(() => 0); s.Q = D.frags.map(() => 0); s.U = D.scales.map(() => 0); s.W = D.winds.map(() => 0);
-    s.E = D.foes.map((f, i) => foe(f.k, f.x * T, f.y * T - FOE[f.k].h, i, f.g));
+    s.E = D.foes.map((f, i) => foe(f.k, f.x * T, f.y * T - FOE[f.k].h, i, f.g, s.n));
     s.V = D.lavas.map(l => ({ y: l.y0 * T, on: 0 }));
     if (D.boss) {
       const max = D.boss.hp * s.n;
@@ -93,11 +100,11 @@
     for (let i = 0; i < s.P.length; i++) spawn(s, D, i);
   }
 
-  function foe(k, x, y, i, gr) {
-    return { k, x, y, w: FOE[k].w, h: FOE[k].h, vx: 0, vy: 0, rx: 0, ry: 0, d: 1, dead: 0, hb: -1, thr: 0, by: -1, st: 0, ch: 0, t: 0, rd: -1, bk: 0, aw: 0, i, gr: gr === undefined ? -1 : gr, g: 0, o: -1 };
+  function foe(k, x, y, i, gr, n) {
+    return { k, x, y, w: FOE[k].w, h: FOE[k].h, vx: 0, vy: 0, rx: 0, ry: 0, d: 1, dead: 0, hb: -1, thr: 0, by: -1, st: 0, ch: 0, t: 0, rd: -1, bk: 0, aw: 0, hp: k === 6 ? MINI.hp[n - 1] : 1, iv: 0, hu: -1, hx: 0, go: 0, i, gr: gr === undefined ? -1 : gr, g: 0, o: -1 };
   }
   function spawn(s, D, i) {
-    const p = s.P[i], c = D.cps[s.cp];
+    const p = s.P[i], c = D.cps[s.cp]; if (p.wait) { p.dead = 99; return; }
     release(s, p); off(s, p); p.w = PW; p.h = PH; p.mi = 0; p.bp = 0;
     p.x = c.x * T + i * 18; p.y = c.y * T - PH;
     if (s.bo && s.bo.st === 3) p.x = D.boss.x0 * T + 26 + i * 18;
@@ -137,9 +144,25 @@
     if (s.bo && s.bo.st === 3) {
       p.dead = 270;
       if (s.n === 1) { p.dead = 110; s.bo.hp = Math.min(s.bo.max, s.bo.hp + s.bo.max * 0.05); calm(s.bo); s.bo.gap = 130; s.bo.pr = []; }
-      else if (s.P.every(q => q.dead || q.out)) { s.bo.wipe = 1; for (const q of s.P) q.dead = 100; }
     }
+    spend(s, p);
     if (s.V.some(v => v.on)) for (const q of s.P) if (!q.dead) { q.dead = 55; q.why = 'lava'; q.who = -1; off(s, q); release(s, q); if (s.ck && s.ck.by === s.P.indexOf(q)) smash(s); }
+  }
+
+  function spend(s, p) {
+    if (s.n < 2 || p.wait) return;
+    if (p.lv > 0) p.lv--; else {
+      p.wait = 1; p.dead = 99; s.cm &= ~(1 << s.P.indexOf(p));
+      if (s.bo && s.bo.st === 3 && s.bo.hp > 0) { const b = s.bo; b.hp += b.max * 0.08; b.max = Math.max(b.max, b.hp); b.fed = s.t; }
+    }
+    if (s.P.every(q => q.wait)) s.over = OVER;
+  }
+  function full(s) { for (const p of s.P) { p.lv = LIVES; if (p.wait) { p.wait = 0; p.dead = 0; } } }
+  function restart(s, D) { const b = s.bo && s.bo.st === 3; s.over = 0; s.wipes++; if (!b) s.cp = 0; full(s); s.V.forEach(v => { v.on = 0; }); fresh(s, D); }
+  function giveUp(s, D) {
+    if (s.over) return 2; if (s.n < 2 || s.bo && s.bo.st > 0 && s.bo.st !== 3) { fresh(s, D); return 0; }
+    if (s.P.some(p => p.wait)) { restart(s, D); return 2; }
+    for (const p of s.P) if (!p.out) spend(s, p); if (!s.over) fresh(s, D); return 1;
   }
 
   const SOLID = [0, 1, 1, 0, 1, 1, 1, 1, 1, 0, 0];
@@ -245,7 +268,7 @@
     if (s.bo && s.bo.st === 3 && ringOk(s)) for (const r of RING) out.push({ x: s.bo.x + r[0], y: s.bo.y + r[1], b: 1 });
     s.P.forEach((q, j) => { if (j !== i && !q.dead && !q.out) out.push({ x: cx(q), y: cy(q), p: 1 }); });
     s.C.forEach(c => out.push({ x: cx(c), y: cy(c), c: 1 }));
-    s.E.forEach((e, j) => { if (!e.dead && e.k !== 6) out.push({ x: cx(e), y: cy(e), e: 1, j }); });
+    s.E.forEach((e, j) => { if (!e.dead) out.push({ x: cx(e), y: cy(e), e: 1, j, m: e.k === 6 ? 1 : 0 }); });
     D.levers.forEach((l, j) => { if (leverOk(s, l)) out.push({ x: l.x * T + 8, y: l.y * T + 8, l: 1 }); });
     return out;
   }
@@ -263,7 +286,7 @@
       if (L > RANGE + 6 || L < 8) continue;
       const c = (dx * ax + d2 * ay) / (L * al);
       if (c < cone) continue;
-      const score = (1 - c) * 400 + L * 0.35 + (q.c ? 12 : 0);
+      const score = (1 - c) * 400 + L * 0.35 + (q.c ? 12 : q.m ? 34 : 0);
       if (score < bs && clear(D, dy, x0, y0, q.x, q.y, q.p || q.c ? 6 : 0)) { bs = score; best = q; }
     }
     return best;
@@ -320,7 +343,7 @@
       }
       for (let j = 0; j < s.E.length; j++) {
         const e = s.E[j];
-        if (!e.dead && e.k !== 6 && Math.abs(R.x - cx(e)) < 14 && Math.abs(R.y - cy(e)) < 13) return at(8, j, cx(e), cy(e));
+        if (!e.dead && (e.k !== 6 || R.mk === j || !R.mn) && Math.abs(R.x - cx(e)) < 14 && Math.abs(R.y - cy(e)) < 13) return at(8, j, cx(e), cy(e));
       }
       for (let j = 0; j < D.levers.length; j++) {
         const l = D.levers[j], x = l.x * T + 8, y = l.y * T + 8;
@@ -409,7 +432,7 @@
       return true;
     });
     if (has(s, 'quake') && c.t % 150 === 0) s.P.forEach((p, i) => { if (!p.dead && !p.out && p.g && p.by < 0) { off(s, p); p.vy = -3.1; p.vx += (mix(c.sd + c.t + i) % 2 ? 1 : -1) * 1.3; p.bn = 1; p.g = 0; p.co = 0; } });
-    if (has(s, 'chairs') && now.left % CL.ring === 0 && now.left < CL.on) {
+    if (has(s, 'chairs') && now.left % CL.ring === 0 && now.left < now.len) {
       const live = s.P.filter(p => !p.dead && !p.out && p.by < 0 && p.mt < 0);
       if (live.length > 1) {
         const at = live.map(p => ({ x: cx(p), y: p.y + p.h, vx: p.vx, vy: p.vy, g: p.g })); c.ring = s.t;
@@ -609,7 +632,7 @@
       if (q.k === 3 && --q.l <= 0) return false;
       return q.y < 20 * T + (q.k === 1 ? 0 : 4) && q.x > d.x0 * T + 4 && q.x < d.x1 * T - 4 && q.y > -60;
     });
-    if (b.hp <= 0) { b.st = 4; b.t = 0; b.pr = []; b.sh = []; calm(b); b.down = 0; b.y = floor; s.E = []; for (const p of s.P) { p.R.m = 0; p.vx = p.vy = 0; if (p.dead) spawn(s, D, s.P.indexOf(p)); } return; }
+    if (b.hp <= 0) { b.st = 4; b.t = 0; b.pr = []; b.sh = []; calm(b); b.down = 0; b.y = floor; s.E = []; for (const p of s.P) { p.R.m = 0; p.vx = p.vy = 0; p.lv = LIVES; p.wait = 0; if (p.dead) spawn(s, D, s.P.indexOf(p)); } return; }
     const ph = b.hp < b.max * 0.33 ? 2 : b.hp < b.max * 0.66 ? 1 : 0;
     if (ph > b.ph) { b.ph = ph; calm(b); b.gap = 70; b.n = 0; b.bc = 500; s.K = s.K.map(() => 0); DIRS.forEach(q => b.pr.push({ x: b.x, y: b.y, vx: q[0], vy: q[1], k: 3, l: 160 })); }
 
@@ -681,9 +704,9 @@
   function act(s, p, n) { p.an = n; p.aq = s.t; }
   function strike(s, D, p, i, test, pow, dmg, shove) {
     let n = 0;
-    for (const e of s.E) if (!e.dead && e.k !== 5 && e.rd < 0 && (pow || e.k !== 3 || e.st || e.hb >= 0) && test(cx(e), cy(e), e.w / 2)) { slay(s, e, 'power'); p.st.squash++; n++; }
+    for (const e of s.E) if (!e.dead && e.k !== 5 && e.rd < 0 && (pow || e.k !== 3 || e.st || e.hb >= 0) && test(cx(e), cy(e), e.w / 2)) { if (wound(s, e, 'power', pow ? 9 : 1, i, Math.sign(cx(e) - cx(p)) || p.f)) p.st.squash++; n++; }
     const b = s.bo;
-    if (b && b.st === 3 && dmg && test(b.x, b.y, BR)) { harm(s, dmg); n++; }
+    if (b && b.st === 3 && dmg && test(b.x, b.y, BR)) { harm(s, dmg); b.hu = i; b.hw = s.t; n++; }
     if (shove) s.P.forEach((q, j) => { if (j !== i && !q.dead && !q.out && q.by < 0 && test(cx(q), cy(q), 8)) shove(q, j); });
     if (pow) D.ices.forEach((c, j) => { if (!s.I[j] && !c.crack && test((c.x + c.w / 2) * T, Math.max(c.y * T, Math.min((c.y + c.h) * T, cy(p))), c.w * 8)) s.I[j] = MELT; });
     return n;
@@ -760,6 +783,7 @@
     const L = Math.sqrt(v[1] * v[1] + v[2] * v[2]) || 1, pw = o.st ? 6.4 : 5.4;
     o.vx = v[1] / L * pw; o.vy = Math.min(v[2] / L * pw, 1) - 0.6; if (o.st) { o.bn = 1; o.g = 0; o.co = 0; }
   }
+  const scatter = a => a < 15 ? 0 : a < 34 ? GA.far * (1 - Math.pow(1 - (a - 15) / 19, 3)) : a < 78 ? GA.far * (1 + Math.sin((a - 34) * 0.14) * 0.06) : a < 104 ? GA.far * (1 - Math.pow((a - 78) / 26, 2.4)) : 0;
   function ult(s, D, dy, p, i, inp) {
     const m = inp[0], dir = ((m & B.R) ? 1 : 0) - ((m & B.L) ? 1 : 0); p.inv = Math.max(p.inv, 3); p.g = 0; p.sup = -1; p.pf = 0; p.am--;
     if (p.k === FIZZ) {
@@ -774,9 +798,12 @@
       return true;
     }
     if (p.k === DASH) {
-      p.vx = p.f * 0.7; p.vy = 0;
-      if (p.am % 4 === 0 && p.am < GA.storm - 10) strike(s, D, p, i, front(p, 84, 26), 1, 7, (q, j) => bump(s, j, p.f, i));
-      if (p.am === 0) { p.ds = 13; p.fu = 0; strike(s, D, p, i, front(p, 84, 30), 1, 34); act(s, p, 14); }
+      const a = GA.storm - p.am, x = cx(p), y = cy(p), R = scatter(a);
+      p.vy = 0; p.vx = a < 14 || a > 100 ? 0 : toward(p.vx, dir * 1.3, 0.12);
+      const see = (q, v, w) => (q - x) * (q - x) + (v - y) * (v - y) < (R + w) * (R + w) && clear(D, dy, x, y, q, v, 3);
+      if (a === 15) act(s, p, 16);
+      if (a > 15 && a < 102 && a % 6 === 0) strike(s, D, p, i, see, 1, 6.5, a === 18 ? (q, j) => bump(s, j, cx(q) < x ? -1 : 1, i) : null);
+      if (p.am === 0) { act(s, p, 14); p.fu = 1; p.inv = Math.max(p.inv, 24); strike(s, D, p, i, ball(x, y, 74), 1, 38); }
       return true;
     }
     p.vx = 0; p.vy = 0;
@@ -787,6 +814,7 @@
   function control(s, D, dy, i, inp) {
     const p = s.P[i], [m, ax, ay] = inp, press = b => (m & b) && !(p.pr & b), was = p.pr;
     if (p.inv) p.inv--;
+    if (p.wait) { p.pr = m; p.dead = 99; return; }
     if (p.dead) { p.pr = m; if (--p.dead === 0) { if (s.V.some(v => v.on)) { s.V.forEach(v => { v.on = 0; }); fresh(s, D); } else if (s.bo && s.bo.wipe) fresh(s, D); else spawn(s, D, i); } return; }
     if (p.out) { p.pr = m; return; }
     if (press(B.QUIT)) { p.inv = 0; p.pr = m; kill(s, D, i, 'quit'); return; }
@@ -838,7 +866,7 @@
     }
 
     if (s.bo && s.bo.st === 3) {
-      if (press(B.ACT) && Math.abs(cx(p) - (D.boss.rack * T + 16)) < 26 && p.g) { p.wp = p.wp % 12 + 1; p.wc = 20; }
+      if (press(B.ACT) && Math.abs(cx(p) - (D.boss.rack * T + 16)) < 26 && p.g) { p.wp = PICK[(PICK.indexOf(p.wp) + 1) % PICK.length]; p.wc = 20; }
       if (p.wc) p.wc--;
       const W = WEAPONS[p.wp];
       if (W && p.bq > 0 && --p.bq % 4 === 0) fire(s, i, ax, ay);
@@ -859,7 +887,7 @@
       let dx = ax, d2 = ay;
       if (q) { dx = q.x - cx(p); d2 = q.y - cy(p) + 2; }
       const L = Math.sqrt(dx * dx + d2 * d2) || 1;
-      R.m = 1; R.x = cx(p); R.y = cy(p) - 2; R.vx = dx / L; R.vy = d2 / L; R.k = 0; R.i = -1; R.lk = q && (q.p || q.c) ? 1 : 0; R.tl = q && q.l ? 1 : 0;
+      R.m = 1; R.x = cx(p); R.y = cy(p) - 2; R.vx = dx / L; R.vy = d2 / L; R.k = 0; R.i = -1; R.lk = q && (q.p || q.c) ? 1 : 0; R.tl = q && q.l ? 1 : 0; R.mn = q ? 1 : 0; R.mk = q && q.m ? q.j : -1;
       p.st.grap++; s.grap++;
     }
     if (!(m & B.G) && (p.R.m === 1 || p.R.m === 2)) { if (p.R.m === 2) drops(s, i); p.R.m = 3; }
@@ -890,6 +918,7 @@
     s.inp = inp;
     if (has(s, 'back')) inp = inp.map(([m, x, y]) => [m & ~3 | (m & 1 ? 2 : 0) | (m & 2 ? 1 : 0), x, y]);
     if (s.win) { s.win++; return s; }
+    if (s.over) { s.P.forEach((p, i) => { p.pr = inp[i][0]; }); if (--s.over <= 0) restart(s, D); return s; }
     machines(s, D, inp);
     if (scene(s, D)) { s.P.forEach((p, i) => { p.pr = inp[i][0]; }); return s; }
     boss(s, D, inp); chaos(s, D); sizes(s, D); pranks(s, D);
@@ -983,8 +1012,9 @@
       const e = D.exit;
       if (p.g && Math.abs(cx(p) - e.x * T - 16) < 14 && Math.abs(p.y + p.h - e.y * T) < 6 && s.cp === D.cps.length - 1 && (!s.ck || s.ck.by === i || s.ck.st === 3)) { if (s.ck && s.ck.by === i) { s.ck.st = 3; s.ck.by = -1; } p.out = s.t; release(s, p); if (p.ca >= 0) { body(s, p.ca).by = -1; p.ca = -1; } }
     });
-    if (s.cm === (1 << s.n) - 1 && (!s.ck || s.ck.by >= 0 && s.P[s.ck.by].x > D.cps[s.cp + 1].x * T - 8 || s.ck.st === 0 && s.ck.x > D.cps[s.cp + 1].x * T)) { s.cp++; s.cm = 0; }
-    if (s.P.every(p => p.out)) s.win = 1;
+    const need = s.P.reduce((a, p, i) => p.wait ? a : a | 1 << i, 0);
+    if (need && (s.cm & need) === need && (!s.ck || s.ck.by >= 0 && s.P[s.ck.by].x > D.cps[s.cp + 1].x * T - 8 || s.ck.st === 0 && s.ck.x > D.cps[s.cp + 1].x * T)) { s.cp++; s.cm = 0; s.P.forEach((p, i) => { p.lv = LIVES; if (p.wait) { p.wait = 0; p.dead = 0; spawn(s, D, i); } }); }
+    if (s.P.some(p => p.out) && s.P.every(p => p.out || p.wait)) s.win = 1;
     return s;
   }
 
@@ -1054,12 +1084,24 @@
   }
 
   function slay(s, e, how) { if (!e.dead) { if (e.rd >= 0) { const p = s.P[e.rd]; off(s, p); } e.dead = 1; e.how = how; e.hb = -1; for (const p of s.P) if (p.R.m === 2 && p.R.k === 8 && s.E[p.R.i] === e) p.R.m = 3; } }
+  function wound(s, e, how, v, i, d) {
+    if (e.dead) return 0; e.hu = i; e.hx = d;
+    if (e.k !== 6) { slay(s, e, how); return 1; }
+    if (e.iv > 0 && v < 9) return 0;
+    e.hp -= v; if (e.hp <= 0) { slay(s, e, how); return 1; }
+    e.iv = 16; e.st = 22; e.vx = d * 2.7; e.vy = -2.5; e.g = 0; return 0;
+  }
+  function prey(s, e, f) {
+    const R = MINI.see[s.n - 1]; let best = null, bd = R;
+    for (const p of s.P) { if (p.dead || p.out || p.mt >= 0) continue; const d = Math.abs(cx(p) - cx(e)), v = p.y + p.h - e.y - e.h; if (d < bd && v > -110 && v < 40 && (!f || cx(p) > f.a0 * T - 30 && cx(p) < f.a1 * T + 30)) { bd = d; best = p; } }
+    return best;
+  }
   function foes(s, D, dy, inp) {
     s.E.forEach((e, j) => {
       const f = D.foes[e.i];
       if (e.dead) {
         e.dead++;
-        if (f && f.re && e.dead > f.re && !(f.till !== undefined && s.I[f.till])) { const n = foe(f.k, f.x * T, f.y * T - FOE[f.k].h, e.i, f.g); if (!s.P.some(p => !p.dead && Math.abs(cx(p) - n.x) < 30 && Math.abs(cy(p) - n.y) < 34)) Object.assign(e, n, { how: '' }); }
+        if (f && f.re && e.dead > f.re && !(f.till !== undefined && s.I[f.till])) { const n = foe(f.k, f.x * T, f.y * T - FOE[f.k].h, e.i, f.g, s.n); if (!s.P.some(p => !p.dead && Math.abs(cx(p) - n.x) < (f.k === 6 ? 110 : 30) && Math.abs(cy(p) - n.y) < (f.k === 6 ? 90 : 34))) Object.assign(e, n, { how: '' }); }
         return;
       }
       e.t++; const J = e.rd >= 0 ? s.P[e.rd] : null; if (e.k === 5 && !J && f) { e.aw = e.x < f.x0 * T - 24 || e.x + e.w > f.x1 * T + 24 ? e.aw + 1 : 0; if (e.aw > 150) { slay(s, e, 'poof'); return; } }
@@ -1081,8 +1123,8 @@
       } else {
         if (e.hb >= 0) { e.d = cx(e) > cx(s.P[e.hb]) ? 1 : -1; e.hb = -1; e.g = 0; if (Math.abs(e.vx) + Math.abs(e.vy) < 1.6) { e.thr = 34; e.vx = e.vy = 0; } else { e.thr = 70; e.vx *= 1.25; e.vy *= 1.25; } }
         if (e.thr) e.thr--;
-        if (e.st) e.st--;
-        const fly = e.k === 2 && !e.thr, x0 = f ? f.x0 * T : -1e9, x1 = f ? f.x1 * T : 1e9;
+        if (e.st) e.st--; if (e.iv) e.iv--;
+        const hunt = e.k === 6 && !e.thr && !e.st ? prey(s, e, f) : null, fly = e.k === 2 && !e.thr, x0 = f ? (hunt ? f.a0 : f.x0) * T : -1e9, x1 = f ? (hunt ? f.a1 : f.x1) * T : 1e9; e.go = hunt ? Math.min(40, e.go + 1) : 0;
         if (fly) {
           const hy = f ? f.y * T - e.h : e.y, z = e.t % 120; e.vy = clamp(hy + (z < 60 ? z : 120 - z) / 60 * 6 - e.y, 1.2);
           e.vx = f && f.x0 === f.x1 ? clamp(f.x * T - e.x, 1.5) : e.d * 0.9;
@@ -1090,7 +1132,11 @@
           e.vy = Math.min(8, e.vy + GRAV);
           e.g = e.vy >= 0 && floorUnder(s, D, dy, e) ? 1 : 0;
           if (e.g && !e.thr) {
-            if (e.k === 6) { if (e.st) e.vx = 0; else { e.vx = e.d * 0.7; if ((e.t + j * 17) % 46 === 0) { e.vy = -2.6; e.g = 0; } } }
+            if (e.k === 6 && hunt) {
+              const dx = cx(hunt) - cx(e), v = MINI.run[s.n - 1], far = q => hit(D, dy, e, e.x + e.d * q, e.y + 4); if (Math.abs(dx) > 5) e.d = dx > 0 ? 1 : -1;
+              e.vx = e.go < 14 ? 0 : Math.abs(dx) > 5 ? e.d * v : 0; if (!far(13) || e.d < 0 && e.x < x0 || e.d > 0 && e.x + e.w > x1) e.vx = 0;
+              if (e.go === 1) { e.vy = -1.8; e.g = 0; e.vx = 0; } else if (e.vx && far(48) && e.x + e.d * 48 > x0 && e.x + e.w + e.d * 48 < x1 && (e.t + j * 17) % (s.n > 1 ? 34 : 46) === 0) { e.vy = hunt.y + hunt.h < e.y - 8 ? -3.7 : -2.8; e.g = 0; }
+            } else if (e.k === 6) { if (e.st) e.vx = 0; else { e.vx = e.d * 0.7; if ((e.t + j * 17) % 46 === 0) { e.vy = -2.6; e.g = 0; } } }
             else if (e.k === 1) { e.vx = 0; if (++e.ch > 46) { e.ch = 0; e.vy = -4.3; e.vx = e.d * 1.25; e.g = 0; } }
             else if (e.k === 5) { const z = (e.t + j * 60) % 200; if (e.st) e.vx = 0; else { if (z === 0) e.d = -e.d; e.vx = z > 110 ? e.d * 0.4 : 0; } }
             else if (e.k === 4) {
@@ -1103,8 +1149,8 @@
             } else e.vx = e.d * (e.k === 3 ? 0.4 : 0.6);
           } else if (e.thr) { if (e.g) { e.vx *= 0.86; if (Math.abs(e.vx) < 0.3) e.thr = 0; } }
         }
-        if (!e.thr && !(e.k === 4 && e.ch) && f) { if (e.x < x0 && e.d < 0) e.d = 1; if (e.x + e.w > x1 && e.d > 0) e.d = -1; }
-        if (e.g && !e.thr && e.vx && !(e.k === 4 && e.ch > 25) && !hit(D, dy, e, e.x + e.d * 12, e.y + 4) && !hit(D, dy, e, e.x + e.d * 6, e.y)) e.d = -e.d;
+        if (!e.thr && !hunt && !(e.k === 4 && e.ch) && f) { if (e.x < x0 && e.d < 0) e.d = 1; if (e.x + e.w > x1 && e.d > 0) e.d = -1; }
+        if (e.g && !e.thr && !hunt && e.vx && !(e.k === 4 && e.ch > 25) && !hit(D, dy, e, e.x + e.d * 12, e.y + 4) && !hit(D, dy, e, e.x + e.d * 6, e.y)) e.d = -e.d;
       }
       const pvx = e.vx, pvy = e.vy, h = moveX(s, D, dy, e, e.vx);
       if (J && e.rd >= 0) {
@@ -1124,12 +1170,12 @@
         if (hit(D, dy, { x: -99, y: -99, w: p.w, h: p.h - 8 }, nx, ny)) { if (hit(D, dy, { x: -99, y: -99, w: p.w, h: p.h }, p.x, p.y)) p.y -= 4; e.st = 60; fling(s, p, -e.d * 1.5, -1); }
         else { p.x = nx; p.y = ny; p.vx = e.vx; p.vy = e.vy; p.g = e.g; p.f = e.d; p.sup = -1; p.dx = 0; p.rx = p.ry = 0; }
         if (Math.abs(e.vx) > 1.2) {
-          s.E.forEach((z, q) => { if (q !== j && !z.dead && z.k !== 5 && (over(e, z) || over(p, z))) { slay(s, z, 'ram'); p.st.squash++; } });
+          s.E.forEach((z, q) => { if (q !== j && !z.dead && z.k !== 5 && (over(e, z) || over(p, z))) { wound(s, z, 'ram', 9, e.rd, e.d); p.st.squash++; } });
           s.P.forEach((z, q) => { if (z !== p && z.mt < 0 && over(e, z)) { if (!z.bp && !(z.inv > 0) && !z.dead && !z.out) p.st.prank++; bump(s, q, Math.sign(e.vx), e.rd); } });
         }
       }
       if (D.portals.length && e.hb < 0) { e.tp = Math.max(0, (e.tp || 0) - 1); warp(s, D, e, -1, pvx, pvy); }
-      if (e.hb >= 0 || e.thr) s.E.forEach((z, q) => { if (q !== j && !z.dead && over(e, z)) { slay(s, z, 'bump'); if (z.k !== 6) slay(s, e, 'bump'); if (e.o >= 0) s.P[e.o].st.squash += 2; } });
+      if (e.hb >= 0 || e.thr) s.E.forEach((z, q) => { if (q !== j && !e.dead && !z.dead && !(z.iv > 0) && !(e.k === 6 && z.k === 5) && over(e, z)) { const k = wound(s, z, 'bump', 2, e.o, Math.sign(e.vx) || 1); if (e.k === 6) { if (e.hb < 0) wound(s, e, 'bump', 1, e.o, -Math.sign(e.vx) || 1); } else if (z.k !== 6) slay(s, e, 'bump'); if (k && e.o >= 0) s.P[e.o].st.squash += 2; } });
       if (s.bo && s.bo.st === 3 && (e.hb >= 0 || e.thr) && !s.bo.hid) { const dx = cx(e) - s.bo.x, d2 = (cy(e) - s.bo.y) * 0.72; if (dx * dx + d2 * d2 < (BR + 6) * (BR + 6)) { harm(s, s.bo.max * 0.025); s.bo.hurt = 8; slay(s, e, 'boss'); } }
       if (D.waters.some(w => cx(e) > w.x * T && cx(e) < (w.x + w.w) * T && e.y + e.h > w.y * T + 5) || e.y > H - 24) slay(s, e, 'water');
       if (D.jets.some(q => jetOn(q, s.t) && over(e, { x: q.x * T + 3, y: (q.y - q.h) * T, w: 10, h: q.h * T }))) slay(s, e, 'jet');
@@ -1142,20 +1188,22 @@
         if (e.rd < 0 && e.hb < 0 && !p.mi && p.ca < 0 && p.vy >= 0 && pre <= e.y + 11) { e.rd = i; e.st = 0; e.bk = 0; e.aw = 0; e.d = p.f; e.vx = p.vx; p.mt = s.E.indexOf(e); p.gj = 0; release(s, p); p.ds = 0; p.ch = 0; return; }
         continue;
       }
+      const soft = e.k === 6 && s.bo && s.bo.st === 3;
       if (p.vy >= 0 && pre <= e.y + 11 && (e.k !== 3 || e.hb >= 0 || e.st || p.w > PW)) {
-        slay(s, e, 'stomp'); p.st.squash++; p.vy = (p.pr & B.J) ? -6.4 : -5.5; p.bn = 1; p.fu = 1; p.g = 0;
+        if (wound(s, e, 'stomp', 1, i, cx(e) < cx(p) ? -1 : 1)) p.st.squash++; p.vy = (p.pr & B.J) ? -6.4 : -5.5; p.bn = 1; p.fu = 1; p.g = 0;
         continue;
       }
-      if (p.ds > 0 && (e.k !== 3 || p.mu)) { slay(s, e, 'dash'); p.st.squash++; continue; }
+      if (p.ds > 0 && (e.k !== 3 || p.mu)) { if (wound(s, e, 'dash', p.mu ? 9 : 1, i, p.f)) p.st.squash++; continue; }
       if (p.inv > 0) continue;
-      if (e.k === 6) { bump(s, i, cx(p) < cx(e) ? -1 : 1); e.st = 30; continue; }
+      if (e.k === 6 && (e.iv > 0 || e.st > 0 && e.hb < 0 && !e.thr || e.o === i && e.thr > 40)) continue;
+      if (soft) { bump(s, i, cx(p) < cx(e) ? -1 : 1, e.o >= 0 && e.o !== i && (e.hb >= 0 || e.thr) ? e.o : undefined); e.st = Math.max(e.st, 30); continue; }
       if (e.o >= 0 && e.o !== i && (e.hb >= 0 || e.thr)) { s.P[e.o].st.prank++; }
       if (s.bo && s.bo.st === 3) hurt(s, D, i, cx(e)); else { const pr = e.o >= 0 && e.o !== i && (e.hb >= 0 || e.thr); kill(s, D, i, pr ? 'prank' : 'foe' + e.k, pr ? e.o : -1); return; }
     }
   }
 
   const jetOn = (j, t) => (t + j.ph) % j.per < j.on;
-  function retry(s, D) { fresh(s, D); }
+  function retry(s, D) { s.over = 0; full(s); fresh(s, D); }
 
-  return { GA, CHAOS, CL, HOT, chaosAt, has, FOE, REACH, FRAG, pans, beam, leverOk, WEAPONS, WEAK, RING, FOOT, ringOk, bellOk, T, ROWS, H, B, PW, PH, RANGE, MELT, CRUMBLE, REGROW, cx, cy, create, step, retry, aim, targets, anchor, railPos, jetOn, solids, SOLID, tile };
+  return { GA, PICK, LIVES, giveUp, scatter, MINI, CHAOS, CL, HOT, chaosAt, has, FOE, REACH, FRAG, pans, beam, leverOk, WEAPONS, WEAK, RING, FOOT, ringOk, bellOk, T, ROWS, H, B, PW, PH, RANGE, MELT, CRUMBLE, REGROW, cx, cy, create, step, retry, aim, targets, anchor, railPos, jetOn, solids, SOLID, tile };
 });

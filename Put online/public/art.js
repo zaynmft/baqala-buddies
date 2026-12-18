@@ -2,7 +2,7 @@ const Art = (() => {
   const T = 16, INK = '#1d1b1a';
   const SNACKS = [
     { name: 'KARAK', kind: 'Cup of karak chai', col: '#d2603a', dark: '#6b2f12', light: '#f0c48a', rope: '#e8794a', power: 'Karak Cannon', move: 'KARAK CANNON', tip: 'Shoots boiling chai where you aim. Aim down to launch yourself up on steam. Full gauge: a giant chai beam.' },
-    { name: 'KAKAW', kind: 'Chocolate bar', col: '#19a598', dark: '#5d2f17', light: '#7be6d4', rope: '#2fd0be', power: 'Thousand Squares', move: 'THOUSAND SQUARES', tip: 'A quick punch dash, even in mid-air. Breaks ice. Full gauge: a storm of chocolate fists.' },
+    { name: 'KAKAW', kind: 'Chocolate bar', col: '#19a598', dark: '#5d2f17', light: '#7be6d4', rope: '#2fd0be', power: 'Thousand Squares', move: 'THOUSAND SQUARES', tip: 'A quick punch dash, even in mid-air. Breaks ice. Full gauge: shatters into flying squares all around him, then snaps back together.' },
     { name: 'ZINGO', kind: 'Vitamin drink bottle', col: '#f2a416', dark: '#a8560f', light: '#ffd97a', rope: '#ffc02e', power: 'One Sip Punch', move: 'ONE SIP PUNCH', tip: 'Punches, or lifts and throws crates and friends. Full gauge: grows huge arms for 8 seconds.' },
     { name: 'BATATA', kind: 'Veggie crisps bag', col: '#2b9be0', dark: '#0f4f86', light: '#a6e2ff', rope: '#4cc3f5', power: 'Crisp Meteor', move: 'CRISP METEOR', tip: 'Hold to float, tap in the air to slam. Friends can bounce on you. Full gauge: a meteor.' }
   ];
