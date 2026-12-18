@@ -63,6 +63,12 @@ const Sound = (() => {
     squash: () => { noise(0.14, 0.2, 0, 500); tone(260, 0.14, 'square', 0.07, 0, 70); tone(520, 0.12, 'square', 0.05, 0.07, 1040); }, squeak: () => { tone(700, 0.08, 'square', 0.05, 0, 1300); tone(1100, 0.08, 'square', 0.04, 0.08, 800); }, spawn: () => tone(200, 0.16, 'triangle', 0.08, 0, 500),
     bleat: () => { for (let i = 0; i < 6; i++) tone(i % 2 ? 420 : 470, 0.07, 'sawtooth', 0.05, i * 0.06, i % 2 ? 400 : 450); }, warp: () => { tone(300, 0.3, 'sine', 0.12, 0, 1400); tone(900, 0.25, 'triangle', 0.06, 0.05, 250); }, laugh: () => [880, 740, 880, 740, 660].forEach((f, i) => tone(f, 0.07, 'square', 0.045, i * 0.08)),
     flip: () => { tone(440, 0.07, 'square', 0.06); tone(660, 0.1, 'square', 0.06, 0.06); noise(0.05, 0.1, 0, 1500); }, creak: () => tone(140, 0.2, 'sawtooth', 0.04, 0, 90), wind: () => noise(1.6, 0.14, 0, 800), zap: () => { tone(1600, 0.28, 'sawtooth', 0.07, 0, 90); noise(0.25, 0.16, 0, 3200); }, charge: () => tone(200, 0.6, 'square', 0.025, 0, 1200),
+    charge: v => { tone(110 + v * 380, 0.16, 'sawtooth', 0.018 + v * 0.02, 0, 150 + v * 560); if (v > 0.6) noise(0.1, 0.03, 0, 900 + v * 1600); },
+    ready: () => [784, 1047, 1568].forEach((f, i) => tone(f, 0.12, 'square', 0.045, i * 0.05)), slash: () => { noise(0.18, 0.2, 0, 5200); tone(1400, 0.22, 'sawtooth', 0.05, 0, 180); tone(98, 0.5, 'sawtooth', 0.09, 0.05, 60); },
+    cannon: () => { noise(1.0, 0.3, 0, 900); noise(0.9, 0.2, 0.05, 3600); tone(300, 0.95, 'sawtooth', 0.1, 0, 70); tone(75, 1.0, 'sine', 0.26, 0, 42); for (let i = 0; i < 9; i++) tone(700 + i * 90, 0.06, 'triangle', 0.03, i * 0.09, 1300); },
+    spray: () => { noise(0.16, 0.14, 0, 2800); tone(520, 0.12, 'triangle', 0.06, 0, 240); }, jab: () => { noise(0.05, 0.16, 0, 500); tone(160, 0.08, 'square', 0.07, 0, 60); }, whiff: () => noise(0.08, 0.09, 0, 1900),
+    crush: () => { tone(120, 0.5, 'sine', 0.32, 0, 28); noise(0.45, 0.32, 0, 260); noise(0.2, 0.2, 0, 2400); }, hush: () => { tone(1200, 0.5, 'sine', 0.05, 0, 90); noise(0.35, 0.05, 0, 7000); },
+    grow: () => { for (let i = 0; i < 6; i++) tone(110 + i * 45, 0.16, 'sawtooth', 0.06, i * 0.06, 160 + i * 70); tone(60, 0.6, 'sine', 0.22, 0, 120); }, shrink: () => tone(500, 0.4, 'triangle', 0.08, 0, 110), leap: () => { noise(0.25, 0.2, 0, 700); tone(140, 0.4, 'sawtooth', 0.08, 0, 720); }, drop: () => { tone(1100, 0.55, 'sawtooth', 0.06, 0, 120); noise(0.5, 0.12, 0, 1500); },
     alarm: () => { for (let i = 0; i < 6; i++) tone(i % 2 ? 620 : 830, 0.16, 'square', 0.05, i * 0.17); growl(70, 1.1, 0.12); }, tick3: () => tone(880, 0.07, 'square', 0.05), chaosOn: () => { tone(160, 0.5, 'sawtooth', 0.09, 0, 900); noise(0.4, 0.18, 0, 1500); [392, 523, 622].forEach((f, i) => tone(f, 0.16, 'square', 0.045, 0.1 + i * 0.07)); }, chaosOff: () => [622, 523, 392].forEach((f, i) => tone(f, 0.12, 'triangle', 0.06, i * 0.08)),
     boing: () => tone(180, 0.22, 'sine', 0.16, 0, 620), gallop: () => { noise(0.04, 0.08, 0, 300); noise(0.04, 0.06, 0.07, 260); }, sip: () => { tone(600, 0.08, 'triangle', 0.08, 0, 900); tone(900, 0.1, 'triangle', 0.07, 0.07, 1200); }, smash: () => { noise(0.25, 0.2, 0, 3400); tone(1800, 0.1, 'square', 0.04, 0, 600); noise(0.3, 0.1, 0.08, 500); }, whistle: () => { tone(1900, 0.12, 'square', 0.04); tone(2100, 0.3, 'square', 0.045, 0.13, 1700); },
     rewind: () => { for (let i = 0; i < 9; i++) tone(500 + i * 130, 0.05, 'square', 0.03, i * 0.045, 900 + i * 160); noise(0.45, 0.08, 0, 4200); }, slow: () => { tone(220, 1.3, 'sawtooth', 0.06, 0, 45); tone(110, 1.5, 'sine', 0.14, 0, 34); }, punch: () => { tone(90, 0.5, 'sine', 0.22, 0, 32); noise(0.2, 0.2, 0, 900); [330, 277, 233, 196].forEach((f, i) => tone(f, 0.22, 'triangle', 0.08, 0.25 + i * 0.2)); },
@@ -108,8 +114,12 @@ const Sound = (() => {
     }, 100);
   }
   return {
-    play(n) { if (fx[n]) fx[n](); }, music,
-    toggle() { muted = !muted; if (bus) bus.gain.value = muted ? 0 : 1; try { localStorage.setItem('bbMuted', muted ? '1' : '0'); } catch (e) {} return muted; },
+    play(n, v) { if (fx[n]) fx[n](v); }, music,
+    speak(text) {
+      growl(150, 70, 0.45, 0.16); if (muted || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+      try { const v = speechSynthesis.getVoices().filter(q => /^ar/i.test(q.lang)); if (!v.length) return; const u = new SpeechSynthesisUtterance(text); u.voice = v.find(q => /male|hamdan|hamed|shakir|maged|majed|naayf|fahed/i.test(q.name) && !/female/i.test(q.name)) || v[0]; u.lang = u.voice.lang; u.pitch = 0.2; u.rate = 1.15; u.volume = 1; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
+    },
+    toggle() { muted = !muted; if (muted && window.speechSynthesis) speechSynthesis.cancel(); if (bus) bus.gain.value = muted ? 0 : 1; try { localStorage.setItem('bbMuted', muted ? '1' : '0'); } catch (e) {} return muted; },
     get muted() { return muted; },
     unlock() { try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {} const a = ctx(); if (a && a.state !== 'running') a.resume(); }
   };

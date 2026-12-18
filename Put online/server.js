@@ -13,7 +13,7 @@ const JS = 'text/javascript; charset=utf-8';
 const FILES = {
   '/': ['index.html', 'text/html; charset=utf-8'],
   '/style.css': ['style.css', 'text/css; charset=utf-8'],
-  '/levels.js': ['levels.js', JS], '/sim.js': ['sim.js', JS], '/art.js': ['art.js', JS],
+  '/levels.js': ['levels.js', JS], '/sim.js': ['sim.js', JS], '/art.js': ['art.js', JS], '/hero.js': ['hero.js', JS], '/power.js': ['power.js', JS],
   '/fonts/bungee.woff2': ['fonts/bungee.woff2', 'font/woff2'], '/fonts/pressstart.woff2': ['fonts/pressstart.woff2', 'font/woff2'], '/fonts/jersey.woff2': ['fonts/jersey.woff2', 'font/woff2'],
   '/sound.js': ['sound.js', JS], '/client.js': ['client.js', JS]
 };

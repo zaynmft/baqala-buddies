@@ -1,10 +1,10 @@
 const Art = (() => {
   const T = 16, INK = '#1d1b1a';
   const SNACKS = [
-    { name: 'FIZZO', kind: 'Berry soda', col: '#e8409a', dark: '#a3206a', light: '#ff9fd0', rope: '#ff5db0', power: 'Fizz blast', tip: 'Hold the power button to shake, let go to blast upward.' },
-    { name: 'SHATTA', kind: 'Chilli crisps', col: '#e6332a', dark: '#9c1a1a', light: '#ff8a6b', rope: '#ff5a3c', power: 'Chilli dash', tip: 'A quick fiery dash, even in mid-air. Melts ice and burns cloth.' },
-    { name: 'ZINGO', kind: 'Vitamin fizz', col: '#f2a416', dark: '#a8610a', light: '#ffd97a', rope: '#ffc02e', power: 'Super strong', tip: 'Pick up crates and friends, then throw them. Never slips on ice when holding a rope.' },
-    { name: 'BATATA', kind: 'Potato crisps', col: '#2a9fd8', dark: '#17608f', light: '#9be2ff', rope: '#4cc3f5', power: 'Puff up', tip: 'Hold to float like a balloon. Friends can bounce on you.' }
+    { name: 'FIZZO', kind: 'Berry soda can', col: '#e23a9c', dark: '#8a1a6c', light: '#ff9fd8', rope: '#ff5db0', power: 'Fizz Cannon', move: 'FIZZ CANNON', tip: 'Shoots soda where you aim. Aim down to launch yourself up. Full gauge: a giant soda beam.' },
+    { name: 'KAKAW', kind: 'Chocolate bar', col: '#19a598', dark: '#5d2f17', light: '#7be6d4', rope: '#2fd0be', power: 'Thousand Squares', move: 'THOUSAND SQUARES', tip: 'A quick punch dash, even in mid-air. Breaks ice. Full gauge: a storm of chocolate fists.' },
+    { name: 'ZINGO', kind: 'Vitamin drink bottle', col: '#f2a416', dark: '#a8560f', light: '#ffd97a', rope: '#ffc02e', power: 'One Sip Punch', move: 'ONE SIP PUNCH', tip: 'Punches, or lifts and throws crates and friends. Full gauge: grows huge arms for 8 seconds.' },
+    { name: 'BATATA', kind: 'Veggie crisps bag', col: '#2b9be0', dark: '#0f4f86', light: '#a6e2ff', rope: '#4cc3f5', power: 'Crisp Meteor', move: 'CRISP METEOR', tip: 'Hold to float, tap in the air to slam. Friends can bounce on you. Full gauge: a meteor.' }
   ];
   const SKIN = ['Classic', 'Classic'];
   const SKIN2 = ['Falooda cup', 'Samosa', 'Karak cup', 'Candyfloss'];
@@ -93,7 +93,7 @@ const Art = (() => {
     for (let y = 0; y < SH + 2; y++) for (let x = 0; x < SW + 2; x++) if (!on(x, y) && (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1))) g.fillRect(x, y, 1, 1);
     return (cacheS[id] = c);
   }
-  const FACE_Y = [[14, 13], [12, 13], [14, 11], [12, 9]], FACE_X = [[12, 12], [12, 12], [12, 11], [12, 12]], HEAD = [[0, 1], [0, 1], [0, 5], [0, 0]];
+  const FACE_Y = [[10, 13], [16, 13], [15, 11], [9, 9]], FACE_X = [[12, 12], [12, 12], [12, 11], [12, 12]], HEAD = [[0, 1], [0, 1], [0, 5], [0, 0]];
 
   function face(g, k, skin, mood, blink, look) {
     const y = FACE_Y[k][skin], c = FACE_X[k][skin] + look, r = (x, yy, w, h, q) => { g.fillStyle = q; g.fillRect(x, yy, w, h); }, eyes = f => { f(c - 5); f(c + 2); };
@@ -116,8 +116,8 @@ const Art = (() => {
     g.translate(0, -bob);
     g.save(); if (f < 0) g.scale(-1, 1);
     g.translate(-12, -28);
-    g.drawImage(sprite(k, skin), -1, -1);
-    face(g, k, skin, mood, (t + k * 70) % 190 < 6, 1);
+    if (skin === 0) { const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(Hero.body(k), -Hero.PADX, -Hero.PADY, 24 + Hero.PADX * 2, 26 + Hero.PADY * 2); g.imageSmoothingEnabled = sm; Hero.face(g, k, mood, (t + k * 70) % 190 < 6, Hero.EYE[k][0] + 0.8, Hero.EYE[k][1]); }
+    else { g.drawImage(sprite(k, skin), -1, -1); face(g, k, skin, mood, (t + k * 70) % 190 < 6, 1); }
     const H = HATS[hat];
     if (H && H.rows) {
       const z = 1.4, top = H.low ? FACE_Y[k][skin] - 1 : HEAD[k][skin] + 2 - Math.round(H.rows.length * z), left = FACE_X[k][skin] + (H.low ? 1 : 0) - Math.round(5.5 * z);
@@ -463,6 +463,7 @@ const Art = (() => {
   }
 
   function foe(g, k, x, y, o) {
+    if (k === 6) return Hero.mini(g, { x, y, ...o });
     const { t = 0, d = 1, st = 0, ch = 0, held = 0, air = 0, flat = 0 } = o, q = (a, b, w, h, c) => { g.fillStyle = c; g.fillRect(a, b, w, h); }, C = (a, b, r, c) => disc(g, a, b, r, c);
     g.save(); g.translate(Math.round(x), Math.round(y)); if (held) g.rotate(Math.sin(t * 0.5) * 0.22); if (d < 0) g.scale(-1, 1); if (flat) { g.scale(1 + flat * 0.5, 1 - flat * 0.75); }
     const st2 = Math.sin(t * 0.22), a = air || held ? -2 : Math.round(Math.max(0, st2) * 2), b = air || held ? -1 : Math.round(Math.max(0, -st2) * 2), dz = st > 0 || held;

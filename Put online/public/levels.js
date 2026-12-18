@@ -332,7 +332,7 @@
       secs: [
         ['swing', { gap: 9, hooks: [[4, 14]], coin: [[12, 17]], sign: 'Click or press J near a ring block to grapple. Jump to let go.' }],
         ['split', { n: 1, sign: 'One holds the plate, one goes through.' }],
-        ['wall', { h: 7, coin: [[13, 8]], sign: 'Too high? Swap snacks at the machine, then haul the others up.' }],
+        ['wall', { sign: 'FIZZO: hold right click, aim down, let go. Soda rocket!', h: 7, coin: [[13, 8]], sign: 'Too high? Swap snacks at the machine, then haul the others up.' }],
         ['leap', { hooks: [[4, 12, 0], [11, 12, 1]], coin: [[16, 8]], sign: 'Coloured blocks only fit one snack. Grapple your friend instead.' }]
       ]
     },
@@ -359,7 +359,7 @@
     {
       name: 'Thin Ice', place: 'The big mall ice rink, Downtown', ar: 'وسط المدينة', era: 'now', twist: 'chaos', world: 0, scene: 'mall', par: [260, 8, 60],
       secs: [
-        ['melt', { coin: [[20, 12]], sign: 'Chilli melts ice. It grows back in ten seconds.' }],
+        ['melt', { coin: [[20, 12]], sign: 'KAKAW punches through ice. It grows back in ten seconds.' }],
         ['glide', { top: 8, gap: 15, coin: [[24, 12]], sign: 'A puffed up bag glides, and it can carry a passenger.' }],
         ['freeze', { a: 13, b: 14, hold: 26, jets: [[6, 0]] }],
         ['den', { foes: [[1, 14], [0, 18], [1, 22]] }],
@@ -372,7 +372,7 @@
         ['swing', { gap: 27, hooks: [[4, 12], [13, 12], [22, 12]], pillars: [[9, 18]], coin: [[17, 17]] }],
         ['wall', { h: 7, ice: 1, coin: [[13, 7]] }],
         ['cord', { jets: 1 }],
-        ['boss', { hp: 2400, coin: [[25, 5]] }]
+        ['boss', { hp: 4800, coin: [[25, 5]] }]
       ]
     },
     {
@@ -420,7 +420,7 @@
         ['swing', { gap: 36, crumble: 1, hooks: [[4, 12], [13, 12], [22, 12], [31, 12]], coin: [[17, 17]] }],
         ['split', { n: 2, jets: 2, coin: [[17, 10]] }],
         ['leap', { hooks: [[4, 12, 2], [12, 11, 0], [20, 12, 2]] }],
-        ['boss', { surge: 1, hp: 3000, coin: [[25, 4]] }]
+        ['boss', { surge: 1, hp: 6000, coin: [[25, 4]] }]
       ]
     },
     {
@@ -466,7 +466,7 @@
         ['lure', { spiky: 1, coin: [[21, 13]] }],
         ['vault', { n: 2, jets: 1, coin: [[23, 10]] }],
         ['weigh', { k: 3, jet: 1 }],
-        ['boss', { kind: 'melon', hp: 2700, coin: [[25, 5]], sign: 'Throw the monsters back.' }]
+        ['boss', { kind: 'melon', hp: 5400, coin: [[25, 5]], sign: 'Throw the monsters back.' }]
       ]
     },
     {
@@ -513,7 +513,7 @@
         ['laser', { n: 3, pit: 1, coin: [[27, 17]], sign: 'Keep it alive. You need it at the end.' }],
         ['hop', { n: 6, ys: [19, 18.4], coin: [[28, 13]] }],
         ['fan', { n: 2 }],
-        ['boss', { kind: 'fish', hp: 2900, coin: [[25, 5]] }]
+        ['boss', { kind: 'fish', hp: 5800, coin: [[25, 5]] }]
       ]
     },
     {
@@ -560,7 +560,7 @@
         ['rail', { gap: 34, y: 12, y1: 8, sp: 1.7, pillars: [[10, 17], [18, 15], [25, 14]], coin: [[30, 10]] }],
         ['weigh', { k: 3, jet: 1 }],
         ['vault', { n: 2, jets: 1, coin: [[23, 10]] }],
-        ['boss', { kind: 'scorp', hp: 3000, coin: [[25, 5]] }]
+        ['boss', { kind: 'scorp', hp: 6000, coin: [[25, 5]] }]
       ]
     },
     {
@@ -609,12 +609,37 @@
         ['portal', { gap: 16, beam: [5, 10], coin: [[28, 11]] }],
         ['den', { foes: [[3, 13], [4, 16], [3, 19], [1, 22], [3, 24]], coin: [[20, 15]] }],
         ['leap', { hooks: [[4, 12, 2], [12, 11, 1], [20, 12, 2], [28, 11, 1]] }],
-        ['boss', { kind: 'claw', hp: 3000, coin: [[25, 5]] }]
+        ['boss', { kind: 'claw', hp: 6000, coin: [[25, 5]] }]
       ]
     }
   ];
 
   const cache = {};
+  const CALM = ['boss', 'lure', 'ride', 'portal', 'glide', 'run', 'laser'];
+  function minis(d, lv) {
+    const at = (x, y) => d.g[y * d.W + x], busy = new Set(), block = (x, w = 1, p = 1) => { for (let i = x - p; i < x + w + p; i++) busy.add(i); };
+    for (const k of ['vends', 'jets', 'levers']) for (const q of d[k]) block(q.x, 2, 1);
+    for (const k of ['doors', 'plates', 'crates', 'blocks', 'ices', 'pads', 'winds', 'lasers', 'scales', 'frags', 'freezes']) for (const q of d[k]) block(q.x, q.w || 1, 0);
+    for (const q of d.foes) if (q.k > 2) block(Math.min(q.x, q.x0), Math.abs(q.x1 - q.x0) + 2, 0);
+    for (const q of d.cps) block(q.x - 1, 6, 0);
+    let n = 0;
+    for (const c of d.secs) {
+      if (CALM.includes(c.type)) continue;
+      const runs = []; let a = -1;
+      for (let x = c.x; x <= c.x + c.w; x++) {
+        const ok = x < c.x + c.w && !busy.has(x) && (at(x, F) === 1 || at(x, F) === 2) && !at(x, F - 1) && !at(x, F - 2) && !at(x, F - 3);
+        if (ok && a < 0) a = x;
+        if (!ok && a >= 0) { if (x - a > (c.type === 'leap' ? 4 : 3)) runs.push([a, x - a]); a = -1; }
+      }
+      for (const best of runs.sort((p, q) => q[1] - p[1] || p[0] - q[0]).slice(0, 2)) {
+      const m = best[1] > 8 ? 3 : 2;
+      for (let k = 0; k < m; k++) d.foes.push({ k: 6, x: best[0] + 0.5 + k * (best[1] - 1) / m, y: F, x0: best[0], x1: best[0] + best[1], re: 780 });
+      n += m; }
+    }
+    const e = d.exit.x; if (LEVELS[lv].twist !== 'karak') for (let k = 0; k < 3; k++) d.foes.push({ k: 6, x: e - 1 + k * 1.5, y: F, x0: e - 2, x1: e + 4, re: 780 });
+    if (d.boss) for (let k = 0; k < 3; k++) d.foes.push({ k: 6, x: d.boss.x0 + 7 + k * 8, y: F, x0: d.boss.x0 + 3, x1: d.boss.x1 - 3, re: 560 });
+    d.mini = d.foes.filter(q => q.k === 6).length;
+  }
   function def(lv) {
     if (cache[lv]) return cache[lv];
     const L = LEVELS[lv], b = builder(), d = b.d;
@@ -633,6 +658,7 @@
     d.W = x;
     d.g = new Uint8Array(x * ROWS);
     for (const [k, c] of d.tiles) { const [a, r] = k.split(',').map(Number); if (a >= 0 && a < x && r >= 0 && r < ROWS) d.g[r * x + a] = c; }
+    minis(d, lv);
     delete d.tiles;
     d.world = L.world; d.scene = L.scene; d.name = L.name; d.karak = L.twist === 'karak'; d.twist = L.twist || '';
     return (cache[lv] = d);
