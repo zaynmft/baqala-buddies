@@ -243,9 +243,12 @@ wss.on('connection', ws => {
     } else if (m.t === 'weapon' && room.phase === 'play' && room.state.bo && room.state.bo.st === 1) {
       const st = room.state, p = st.P[room.players.indexOf(me)];
       if (p) { p.wp = Sim.PICK.includes(+m.w) ? +m.w : 1; p.rd = 1; close(room); room.rec.snaps = []; room.rec.inp = []; sendState(room); }
+    } else if (m.t === 'snack' && room.phase === 'play' && room.state.bo && room.state.bo.st === 1) {
+      const p = room.state.P[room.players.indexOf(me)];
+      if (p && !p.rd) { p.k = int(m.k, 0, 3); close(room); room.rec.snaps = []; room.rec.inp = []; sendState(room); }
     } else if (m.t === 'retry' && room.phase === 'play' && !room.state.win) {
       const r = Sim.giveUp(room.state, defOf(room.state)); close(room); room.rec.snaps = []; room.rec.inp = [];
-      broadcast(room, { t: 'note', text: room.state.n === 1 ? 'Back to the checkpoint' : me.name + (r === 2 ? ' restarted the level' : ' sent everyone back. That used one respawn each') });
+      broadcast(room, { t: 'note', text: room.state.n === 1 ? 'Back to the checkpoint' : me.name + (r === 3 ? ' restarted the boss fight' : r === 2 ? ' restarted the level' : r === 0 ? ' sent everyone to the checkpoint' : ' sent everyone back. That used one respawn each') });
     } else if (m.t === 'lobby' && me.id === room.host && room.phase !== 'lobby') lobby(room);
     else if (m.t === 'e' || m.t === 'p') {
       const now = Date.now();

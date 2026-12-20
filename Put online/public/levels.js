@@ -317,8 +317,8 @@
       b.ground(x, 10); b.ground(A, 30);
       b.fill(A - 1, 0, 1, 16); b.add('doors', { x: A - 1, y: 16, w: 1, h: 4, src: [], entry: true });
       b.fill(A + 2, 14, 5, 1, 9); b.fill(A + 23, 14, 5, 1, 9); b.fill(A + 11, 11, 8, 1, 9);
-      b.hook(A + 8, 9); b.hook(A + 21, 9);
-      const c = [[4, 9], [25, 9], [2, 7], [27, 7], [6, 4], [23, 4]].map(q => b.add('cords', { x: A + q[0], y: q[1] }));
+      b.hook(A + 9, 13); b.hook(A + 20, 13); b.add('vends', { x: A + 5, y: F });
+      const c = [[4, 10], [25, 10], [2, 9], [27, 9], [7, 8], [22, 8]].map(q => b.add('cords', { x: A + q[0], y: q[1] }));
       b.d.boss = { type: o.kind || (o.surge ? 'gold' : 'ice'), x0: A, x1: A + 30, cp: b.d.cps.length - 1, flood: 17, rack: A + 1, hp: o.hp, phases: [[c[0], c[1]], [c[2], c[3]], [c[4], c[5]]] };
       b.ground(A + 30, 6); b.fill(A + 30, 0, 1, 16);
       b.add('doors', { x: A + 30, y: 16, w: 1, h: 4, src: [], boss: true });
@@ -464,7 +464,7 @@
     {
       name: 'The Freezer Door', place: 'Corner baqala, Satwa', ar: 'بقالة السطوة', era: 'then and now', world: 0, scene: 'baqala', par: [150, 4, 34],
       secs: [
-        ['swing', { gap: 9, hooks: [[4, 14]], coin: [[12, 17]], sign: 'Click or press J near a ring block to grapple. Jump to let go.' }],
+        ['swing', { gap: 9, hooks: [[4, 14]], coin: [[12, 17]], sign: 'Hold Shift or J near a ring block to grapple. Jump to let go.' }],
         ['split', { n: 1, sign: 'One holds the plate, one goes through.' }],
         ['wall', { h: 7, coin: [[13, 8]], sign: 'Too high? Become KARAK at the machine. Hold right click, aim down, let go.' }],
         ['leap', { hooks: [[4, 12, 0], [11, 12, 1]], coin: [[16, 8]], sign: 'Coloured blocks only fit one snack. Grapple your friend instead.' }]
@@ -506,7 +506,7 @@
         ['swing', { gap: 27, hooks: [[4, 12], [13, 12], [22, 12]], pillars: [[9, 18]], coin: [[17, 17]] }],
         ['wall', { h: 7, ice: 1, coin: [[13, 7]] }],
         ['cord', { jets: 1 }],
-        ['boss', { hp: 2200, coin: [[25, 5]] }]
+        ['boss', { hp: 1600, coin: [[25, 5]] }]
       ]
     },
     {
@@ -554,7 +554,7 @@
         ['swing', { gap: 36, crumble: 1, hooks: [[4, 12], [13, 12], [22, 12], [31, 12]], coin: [[17, 17]] }],
         ['split', { n: 2, jets: 2, coin: [[17, 10]] }],
         ['leap', { hooks: [[4, 12, 2], [12, 11, 0], [20, 12, 2]] }],
-        ['boss', { surge: 1, hp: 2500, coin: [[25, 4]] }]
+        ['boss', { surge: 1, hp: 1900, coin: [[25, 4]] }]
       ]
     },
     {
@@ -600,7 +600,7 @@
         ['lure', { spiky: 1, coin: [[21, 13]] }],
         ['vault', { n: 2, jets: 1, coin: [[23, 10]] }],
         ['weigh', { k: 3, jet: 1 }],
-        ['boss', { kind: 'melon', hp: 2500, coin: [[25, 5]], sign: 'Throw the monsters back.' }]
+        ['boss', { kind: 'melon', hp: 1900, coin: [[25, 5]], sign: 'It rolls. Grab a block and swing over it.' }]
       ]
     },
     {
@@ -647,7 +647,7 @@
         ['laser', { n: 3, pit: 1, coin: [[27, 17]], sign: 'Keep it alive. You need it at the end.' }],
         ['hop', { n: 6, ys: [19, 18.4], coin: [[28, 13]] }],
         ['fan', { n: 2 }],
-        ['boss', { kind: 'fish', hp: 2500, coin: [[25, 5]] }]
+        ['boss', { kind: 'fish', hp: 1900, coin: [[25, 5]] }]
       ]
     },
     {
@@ -694,7 +694,7 @@
         ['rail', { gap: 34, y: 12, y1: 8, sp: 1.7, pillars: [[10, 17], [18, 15], [25, 14]], coin: [[30, 10]] }],
         ['weigh', { k: 3, jet: 1 }],
         ['vault', { n: 2, jets: 1, coin: [[23, 10]] }],
-        ['boss', { kind: 'scorp', hp: 2500, coin: [[25, 5]] }]
+        ['boss', { kind: 'scorp', hp: 1900, coin: [[25, 5]] }]
       ]
     },
     {
@@ -743,7 +743,7 @@
         ['portal', { gap: 16, beam: [5, 10], coin: [[28, 11]] }],
         ['den', { foes: [[3, 13], [4, 16], [3, 19], [1, 22], [3, 24]], coin: [[20, 15]] }],
         ['leap', { hooks: [[4, 12, 2], [12, 11, 1], [20, 12, 2], [28, 11, 1]] }],
-        ['boss', { kind: 'claw', hp: 3000, coin: [[25, 5]] }]
+        ['boss', { kind: 'claw', hp: 2200, coin: [[25, 5]] }]
       ]
     }
   ];
@@ -778,7 +778,6 @@
       }
     }
     const e = d.exit.x; if (LEVELS[lv].twist !== 'karak') for (let k = 0; k < 3; k++) d.foes.push({ k: 6, x: e - 1 + k * 1.5, y: F, x0: e - 2, x1: e + 4, re: 1200 });
-    if (d.boss) for (let k = 0; k < 3; k++) d.foes.push({ k: 6, x: d.boss.x0 + 7 + k * 8, y: F, x0: d.boss.x0 + 3, x1: d.boss.x1 - 3, re: 560 });
     for (const q of d.foes) if (q.k === 6 && q.a0 === undefined) { q.a0 = q.x0; q.a1 = q.x1; }
     d.mini = d.foes.filter(q => q.k === 6).length;
   }

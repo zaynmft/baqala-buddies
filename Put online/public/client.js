@@ -182,11 +182,12 @@ function readInput() {
   if (k('KeyW') || k('ArrowUp') || touch.y < -0.5) m |= B.UP;
   if (k('KeyS') || k('ArrowDown') || touch.y > 0.55) m |= B.DN;
   const auto = k('KeyJ') || touch.g;
-  if (mouse.l || auto) m |= B.G;
+  if (k('ShiftLeft') || k('ShiftRight') || auto) m |= B.G;
   const bo = G.S.bo, fight = bo && bo.st === 3 && p.wp > 0, shoot = mouse.r || k('KeyK') || touch.ab;
-  const gun = k('ShiftLeft') || k('ShiftRight') || fight && touch.act;
-  if (shoot || gun && !fight) m |= B.AB; if (fight && gun) m |= B.FIRE;
-  if (k('KeyE') || touch.act) m |= B.ACT;
+  const near = fight && [...G.D.vends.map(v => v.x), G.D.boss.rack].some(x => Math.abs(Sim.cx(p) - x * T - 16) < 26) && p.g, gun = mouse.l || k('KeyL') || fight && touch.act && !near;
+  if (mouse.l && !hold.l && !fight && (hold.tip = (hold.tip || 0) + 1) < 4) note('Grapple with Shift. Left click fires your weapon in boss fights'); hold.l = mouse.l;
+  if (shoot) m |= B.AB; if (fight && gun) m |= B.FIRE;
+  if (k('KeyE') || touch.act && (!fight || near)) m |= B.ACT;
   hold.q = k('KeyQ') ? hold.q + 1 : 0; hold.r = k('KeyR') ? hold.r + 1 : 0;
   if (hold.q === 36) m |= B.QUIT;
   if (hold.r === 60) tx({ t: 'retry' });
@@ -277,7 +278,7 @@ const FX = {
     });
     if (pv) {
       s.K.forEach((k, i) => { if (k >= 15 && pv.bell[i] < 15 || k > pv.bell[i] + 12) { const q = D.cords[i], X = q.x * T + 8, Y = q.y * T + 8; if (Math.abs(X - view.x - view.w / 2) > view.w * 0.8) return; Sound.play('bell'); this.ring(X, Y, '#fff', 40); this.ring(X, Y, '#ffd23f', 62); this.burst(X, Y, 16, ['#ffd23f', '#fff', '#f0a020'], 2.6); this.say(X, Y - 20, 'DING!'); } });
-      if (s.n > 1) { s.P.forEach((p, i) => { const w = pv.wait[i]; if (p.wait && !w) { Sound.play('warn'); const b = s.bo && s.bo.st === 3, nm = label(i); if (b) { G.say = { t: 100, s: 'THE BOSS HEALS!' }; this.ring(s.bo.x, s.bo.y, '#8ee36b', 90); } if (i !== ME() && !s.over) G.hint = { t: 420, s: nm + (b ? ' is out of respawns. Beat the boss without them' : ' is out of respawns. Reach the next flag to bring them back. Stuck? Hold R') }; } if (!p.wait && w && !p.dead) { this.ring(Sim.cx(p), Sim.cy(p), '#ffd23f', 50); this.say(Sim.cx(p), p.y - 16, 'BACK IN!'); Sound.play('check'); } }); if (s.over && !pv.over) { Sound.play('roar'); G.hint = null; } }
+      if (s.n > 1) { s.P.forEach((p, i) => { const w = pv.wait[i]; if (p.wait && !w) { Sound.play('warn'); const b = s.bo && s.bo.st === 3, nm = label(i); if (i !== ME() && !s.over) G.hint = { t: 420, s: nm + (b ? ' is out of respawns. Beat the boss without them' : ' is out of respawns. Reach the next flag to bring them back. Stuck? Hold R') }; } if (!p.wait && w && !p.dead) { this.ring(Sim.cx(p), Sim.cy(p), '#ffd23f', 50); this.say(Sim.cx(p), p.y - 16, 'BACK IN!'); Sound.play('check'); } }); if (s.over && !pv.over) { Sound.play('roar'); G.hint = null; } }
       s.coins.forEach((c, i) => { if (c && !pv.coins[i]) { const q = D.coins[i]; this.burst(q.x * T + 8, q.y * T + 8, 20, ['#ffd23f', '#fff0a8', '#fff'], 2.2, 0.6, 0.06); this.ring(q.x * T + 8, q.y * T + 8, '#ffd23f', 28); Sound.play('coin'); } });
       if (s.cp > pv.cp) { const c = D.cps[s.cp]; this.burst(c.x * T + 8, c.y * T - 30, 26, ['#ffd23f', '#e23d3d', '#29a99b', '#fff4dc'], 2.4, 1.5); Sound.play('check'); }
       s.D.forEach((v, i) => { if (v && !pv.D[i]) Sound.play('door'); }); if (s.n === 1) D.plates.forEach((q, i) => { if (q.tm && s.S[i] > 0 && s.S[i] < q.tm - 2 && s.S[i] % 20 === 0) Sound.play('tick3'); });
@@ -532,7 +533,7 @@ function bossHud(s, D, t, cine) {
   g.font = '400 13px "Jersey 10",monospace'; g.textAlign = 'left'; g.textBaseline = 'middle'; for (const [a, c] of [[-1, 0], [1, 0], [0, 1], [0, -1]]) { g.fillStyle = INK; g.fillText(name, x + a, y - 9 + c); } g.fillStyle = '#fff'; g.fillText(name, x, y - 9);
   if (b.bal > 1) { R(x + w - 102, y - 14, 104, 8, INK); R(x + w - 100, y - 12, b.bal, 4, '#4cc3f5'); }
   const me = s.P[ME()]; if (me && me.dead && !me.wait && !s.over) big('BACK IN ' + Math.ceil(me.dead / 60), view.w / 2, view.h * 0.4, 22, '#ff8a6b');
-  if (me && !me.dead && me.wp > 0 && !G.rp) { const f = G.gun && G.gun.ep === s.ep ? G.gun : (G.gun = { ep: s.ep, n: 0, idle: 0 }); if (me.wc > 0) { f.n++; f.idle = 0; } else f.idle++; if (f.n < 30 || f.idle > 900) bubble(Sim.cx(me) - view.x, me.y - view.y - 24, coarse ? 'Hold SWAP to fire' : 'Hold SHIFT to fire', t % 40 < 20 ? '#ffd23f' : '#fff4dc'); }
+  if (me && !me.dead && me.wp > 0 && !G.rp) { const f = G.gun && G.gun.ep === s.ep ? G.gun : (G.gun = { ep: s.ep, n: 0, idle: 0 }); if (me.wc > 0) { f.n++; f.idle = 0; } else f.idle++; if (f.n < 30 || f.idle > 900) bubble(Sim.cx(me) - view.x, me.y - view.y - 24, coarse ? 'Hold SWAP to fire' : 'Hold LEFT CLICK to fire', t % 40 < 20 ? '#ffd23f' : '#fff4dc'); }
   if (G.say) { const u = Math.min(1, (100 - G.say.t) / 6); big(G.say.s, view.w / 2, view.h * 0.27, 18, G.say.t % 8 < 4 ? '#ffd23f' : '#fff'); }
   if (FX.red) { g.globalAlpha = FX.red / 40; R(0, 0, view.w, view.h, '#ff2a3a'); g.globalAlpha = 1; }
 }
@@ -542,7 +543,7 @@ function board(D, i, q) {
   const id = D.name + i, k = view.s;
   let c = boards[id];
   if (!c || c.k !== k || (!c.ok && document.fonts.status === 'loaded')) {
-    const words = (coarse ? q.text.replace('Click or press J', 'Hold HOOK') : q.text).split(' '), lines = ['']; for (const w of words) { const l = lines[lines.length - 1]; if ((l + ' ' + w).trim().length > 23) lines.push(w); else lines[lines.length - 1] = (l + ' ' + w).trim(); }
+    const words = (coarse ? q.text.replace('Hold Shift or J', 'Hold HOOK') : q.text).split(' '), lines = ['']; for (const w of words) { const l = lines[lines.length - 1]; if ((l + ' ' + w).trim().length > 23) lines.push(w); else lines[lines.length - 1] = (l + ' ' + w).trim(); }
     c = document.createElement('canvas'); c.w = 118; c.h = lines.length * 10 + 10; c.width = c.w * k; c.height = c.h * k; c.k = k; c.ok = document.fonts.status === 'loaded';
     const x = c.getContext('2d'); x.scale(k, k); x.fillStyle = INK; x.fillRect(0, 0, c.w, c.h); x.fillStyle = '#fff4dc'; x.fillRect(1, 1, c.w - 2, c.h - 2); x.fillStyle = Art.WORLDS[D.world].trim; x.fillRect(1, 1, c.w - 2, 2);
     x.fillStyle = INK; x.font = '400 12px "Jersey 10",monospace'; x.textAlign = 'center'; x.textBaseline = 'middle'; lines.forEach((l, j) => x.fillText(l, c.w / 2, 10 + j * 10)); boards[id] = c;
@@ -683,7 +684,7 @@ function draw() {
     if (Power.body(s, p, i, x, y, a, t)) { g.globalAlpha = 1; return; } if (p.cg > 8 && p.mt < 0 || p.am) g.translate((Math.random() - 0.5) * 1.6, 0);
     const pf = a.puff * (p.ga >= 100 && p.cg > 24 || p.sm === 2 ? 1.5 : 1), e = a.pop < 1 ? 1 - Math.pow(1 - a.pop, 3) * (1 - 2.2 * a.pop) : 1, br = p.g && !a.run ? Math.sin(t * 0.08 + i) * 0.015 : 0;
     Art.character(g, { k: p.k, skin: skinOf(i), hat: hatOf(i), x, y, f: p.f, sx: (2 - a.q) * (1 + pf * 0.55) * e * p.w / 16, sy: (a.q + br) * (1 + pf * 0.2) * e * p.w / 16, rot: p.mt >= 0 ? (s.E[p.mt] && s.E[p.mt].bk > 125 ? Math.sin(t * 1.2) * 0.12 : 0) + p.vy * -0.02 * p.f : a.rot, mood: p.mt >= 0 ? (Math.abs(p.vy) > 2 ? 'scared' : 'happy') : mood, t, run: p.mt >= 0 ? 0 : a.run, air: !p.g || p.mt >= 0, sl: a.sl });
-    g.globalAlpha = 1; if (s.bo && s.bo.st === 3 && p.wp) { const kk = a.kick || 0, W = Sim.WEAPONS[p.wp], st = W.melee && kk ? 10 : -kk * 0.7; Art.weapon(g, W.id, x + p.f * (14 + st), y - 11 + (a.run ? Math.sin(a.run) : 0), p.f); const hn = s.n === 1 ? 5 : 3; for (let k = 0; k < hn; k++) { const hx = x + (k - hn / 2) * 8; R(hx + 1, y - 37, 6, 5, INK); R(hx + 2, y - 36, 4, 3, k < p.hp ? '#ff4d5e' : '#5c3a3a'); } }
+    g.globalAlpha = 1; if (s.bo && s.bo.st === 3 && p.wp) { const kk = a.kick || 0, W = Sim.WEAPONS[p.wp], st = W.melee && kk ? 10 : -kk * 0.7; Art.weapon(g, W.id, x + p.f * (14 + st), y - 11 + (a.run ? Math.sin(a.run) : 0), p.f); const hn = Sim.HEARTS; for (let k = 0; k < hn; k++) { const hx = x + (k - hn / 2) * 8; R(hx + 1, y - 37, 6, 5, INK); R(hx + 2, y - 36, 4, 3, k < p.hp ? '#ff4d5e' : '#5c3a3a'); } }
   }); g.setTransform(view.s, 0, 0, view.s, Math.round((-view.x + sx) * view.s), Math.round((-view.y + sy) * view.s)); Power.front(s, D, t, pos);
   if (s.cz) for (const q of s.cz.pr) if (q.x > view.x - 10 && q.x < view.x + view.w + 10) Art.falafel(g, q1(q.x), q1(q.y), t);
   if (s.ck && s.ck.st < 2) { const k = s.ck, h = k.ht / Sim.HOT, b = k.by >= 0 ? pos[k.by] : null, X = q1(b ? b[0] : k.x), Y = q1(b ? b[1] - s.P[k.by].h - 9 : k.y) + (h > 0.7 ? Math.round(Math.sin(t * 1.9)) : 0); Art.cup(g, X, Y, h, t); if (h > 0.02) { R(X - 11, Y - 19, 22, 5, INK); R(X - 10, Y - 18, 20 * h, 3, h > 0.7 ? '#ff4d5e' : h > 0.4 ? '#ff9a3c' : '#ffd98a'); } else if (!b && k.st === 0 && k.lp < 0) bubble(X, Y - 18 + Math.sin(t * 0.1) * 2, 'Deliver me!', '#ffd98a'); if (k.by === ME() && me && !G.rp && (h > 0.4 || s.t < 1500 || s.n === 1 && h > 0.3)) bubble(X, Y - 28, h > 0.7 ? s.n === 1 ? 'TOO HOT! Put it down to cool' : 'TOO HOT! Throw it or put it down' : coarse ? 'POWER: throw. Down + POWER: put down' : 'Right click: throw. S + right click: put down', h > 0.7 && t % 20 < 10 ? '#ff8a6b' : '#ffd98a'); const nx = D.cps[s.cp + 1]; if (nx && s.cm === (1 << s.n) - 1) bubble(nx.x * T + 14, nx.y * T - 62 + Math.sin(t * 0.15) * 2, 'Where is the order?', '#ff8a6b'); }
@@ -817,11 +818,16 @@ function animateCards() { document.querySelectorAll('.pcard canvas').forEach(c =
 let armKey = '';
 function armory(on) {
   const s = G.S, box = $('arms'); if (!on || !s || !s.bo || s.bo.st !== 1) { if (!box.classList.contains('hidden')) { box.classList.add('hidden'); armKey = ''; } return; }
-  const key = s.P.map(p => p.wp + ':' + p.rd).join() + '|' + Math.floor(s.bo.t / 60); if (key === armKey) return; const first = !armKey, picks = s.P.map(p => p.wp + ':' + p.rd).join(); armKey = key;
+  const key = s.P.map(p => p.wp + ':' + p.rd + ':' + p.k).join() + '|' + Math.floor(s.bo.t / 60); if (key === armKey) return; const first = !armKey, picks = s.P.map(p => p.wp + ':' + p.rd + ':' + p.k).join(); armKey = key;
   const wait = s.P.map((p, i) => p.rd ? '' : i === ME() ? 'you' : G.room.players[i].name).filter(Boolean);
   $('armWait').textContent = (wait.length ? 'Waiting for ' + wait.join(' and ') : 'Here it comes...') + ' · ' + Math.max(0, 45 - Math.floor(s.bo.t / 60)) + 's';
   box.classList.remove('hidden'); unlock();
   if (!first && picks === armory.p) return; armory.p = picks;
+  $('snacks').replaceChildren(...Art.SNACKS.map((S, k) => {
+    const me = s.P[ME()], b = el('button', 'snack' + (me.k === k ? ' on' : '')), c = el('canvas'); c.width = 34; c.height = 34; const x = c.getContext('2d'); fine(c, 4); x.save(); x.translate(17, 33); Art.character(x, { k, skin: me.k === k ? skinOf(ME()) : look(k).skin, x: 0, y: 0, mood: me.k === k ? 'happy' : 'normal', t: 0 }); x.restore();
+    const who = el('div', 'who'); s.P.forEach((p, q) => { if (p.k === k) { const d = el('span', '', q === G.me ? 'You' : G.room.players[q].name); d.style.background = S.light; who.append(d); } });
+    b.style.setProperty('--c', S.light); b.disabled = !!me.rd; b.append(c, el('strong', '', S.name), el('span', '', S.power), who); b.onclick = () => { tx({ t: 'snack', k }); Sound.play('equip'); }; return b;
+  }));
   $('guns').replaceChildren(...Sim.PICK.map(i => {
     const W = Sim.WEAPONS[i], me = s.P[ME()], b = el('button', 'gun' + (me.wp === i && me.rd ? ' on' : '')), c = el('canvas'); c.width = 20; c.height = 15; Art.weapon(c.getContext('2d'), W.id, 10, 7);
     const bars = el('div', 'bars'); ['Power', 'Speed', 'Range'].forEach((t, q) => { const d = el('span', '', t), v = el('i'); v.style.setProperty('--v', W.bars[q] * 20 + '%'); d.append(v); bars.append(d); });

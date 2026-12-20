@@ -28,7 +28,7 @@
   const FOOT = { ice: 60, gold: 44, melon: 44, fish: 44, scorp: 40, claw: 52 };
   const FOE = [{ w: 18, h: 15 }, { w: 15, h: 15 }, { w: 18, h: 13 }, { w: 20, h: 15 }, { w: 22, h: 17 }, { w: 24, h: 17 }, { w: 12, h: 11 }];
   const GA = { idle: 0.1, hold: 0.55, hit: 20, coin: 30, ready: 24, form: 480, beam: 84, wind: 30, storm: 112, far: 168, sip: 40 };
-  const PICK = [1, 2, 3, 5, 10], LIVES = 3, OVER = 170, CREW = [1, 1.8, 2.5, 3.1];
+  const PICK = [1, 2, 3, 5, 10], LIVES = 3, HEARTS = 5, OVER = 170, CREW = [1, 1.8, 2.5, 3.1];
   const MINI = { hp: [2, 3, 3, 4], run: [1, 1.5, 1.6, 1.7], see: [112, 240, 250, 260] };
   const REACH = 124, FRAG = 42;
 
@@ -107,8 +107,8 @@
     const p = s.P[i], c = D.cps[s.cp]; if (p.wait) { p.dead = 99; return; }
     release(s, p); off(s, p); p.w = PW; p.h = PH; p.mi = 0; p.bp = 0;
     p.x = c.x * T + i * 18; p.y = c.y * T - PH;
-    if (s.bo && s.bo.st === 3) p.x = D.boss.x0 * T + 26 + i * 18;
-    p.hp = s.n === 1 ? 5 : 3; p.wc = 0; p.bq = 0; p.vx = p.vy = p.rx = p.ry = 0;
+    if (s.bo && s.bo.st === 3) p.x = D.boss.x0 * T + 56 + i * 14;
+    p.hp = HEARTS; p.wc = 0; p.bq = 0; p.vx = p.vy = p.rx = p.ry = 0;
     p.dead = 0; p.ch = 0; p.ds = 0; p.pf = 0; p.fu = 1; p.out = 0; p.sup = -1; p.inv = 50; p.tp = 0; p.cg = p.am = p.mu = p.sm = p.sj = p.cd = 0;
     if (p.ca >= 0) body(s, p.ca).by = -1;
     p.ca = -1;
@@ -142,8 +142,8 @@
     p.dead = 55; p.vx = p.vy = 0; p.ds = 0; p.pf = 0; p.cg = p.am = p.mu = p.sm = p.sj = 0;
     s.cm &= ~(1 << i);
     if (s.bo && s.bo.st === 3) {
-      p.dead = 270;
-      if (s.n === 1) { p.dead = 110; s.bo.hp = Math.min(s.bo.max, s.bo.hp + s.bo.max * 0.05); calm(s.bo); s.bo.gap = 130; s.bo.pr = []; }
+      p.dead = 170;
+      if (s.n === 1) { p.dead = 110; calm(s.bo); s.bo.gap = 130; s.bo.pr = []; }
     }
     spend(s, p);
     if (s.V.some(v => v.on)) for (const q of s.P) if (!q.dead) { q.dead = 55; q.why = 'lava'; q.who = -1; off(s, q); release(s, q); if (s.ck && s.ck.by === s.P.indexOf(q)) smash(s); }
@@ -151,16 +151,15 @@
 
   function spend(s, p) {
     if (s.n < 2 || p.wait) return;
-    if (p.lv > 0) p.lv--; else {
-      p.wait = 1; p.dead = 99; s.cm &= ~(1 << s.P.indexOf(p));
-      if (s.bo && s.bo.st === 3 && s.bo.hp > 0) { const b = s.bo; b.hp += b.max * 0.05; b.max = Math.max(b.max, b.hp); b.fed = s.t; }
-    }
+    if (p.lv > 0) p.lv--; else { p.wait = 1; p.dead = 99; s.cm &= ~(1 << s.P.indexOf(p)); }
     if (s.P.every(q => q.wait)) s.over = OVER;
   }
   function full(s) { for (const p of s.P) { p.lv = LIVES; if (p.wait) { p.wait = 0; p.dead = 0; } } }
-  function restart(s, D) { const b = s.bo && s.bo.st === 3; s.over = 0; s.wipes++; if (!b) s.cp = 0; full(s); s.V.forEach(v => { v.on = 0; }); fresh(s, D); }
+  const atBoss = (s, D) => !!D.boss && s.cp >= D.boss.cp;
+  function restart(s, D) { s.over = 0; s.wipes++; if (!atBoss(s, D)) s.cp = 0; full(s); s.V.forEach(v => { v.on = 0; }); fresh(s, D); }
   function giveUp(s, D) {
     if (s.over) return 2; if (s.n < 2 || s.bo && s.bo.st > 0 && s.bo.st !== 3) { fresh(s, D); return 0; }
+    if (atBoss(s, D)) { if (s.bo.st === 3) { restart(s, D); return 3; } fresh(s, D); return 0; }
     if (s.P.some(p => p.wait)) { restart(s, D); return 2; }
     for (const p of s.P) if (!p.out) spend(s, p); if (!s.over) fresh(s, D); return 1;
   }
@@ -515,14 +514,13 @@
   const snap = v => Math.round(v * 16) / 16;
   const PLAN = {
     ice: [['lob', 'slam', 'lob', 'rain'], ['slam', 'ring', 'rain', 'lob', 'flood'], ['slam', 'flood', 'ring', 'slam', 'rain', 'lob']],
-    melon: [['roll', 'lob', 'spawn', 'slam'], ['roll', 'ring', 'spawn', 'slam', 'lob'], ['roll', 'slam', 'spawn', 'rain', 'roll', 'ring']],
-    fish: [['dive', 'lob', 'spawn', 'flood'], ['dive', 'ring', 'flood', 'spawn', 'lob'], ['dive', 'flood', 'ring', 'spawn', 'dive', 'lob']],
-    scorp: [['gust', 'burrow', 'lob', 'spawn'], ['burrow', 'gust', 'ring', 'spawn', 'slam'], ['burrow', 'gust', 'rain', 'burrow', 'spawn', 'ring']],
-    claw: [['claw', 'sweep', 'lob', 'spawn'], ['sweep', 'claw', 'ring', 'spawn', 'slam'], ['claw', 'sweep', 'spawn', 'flood', 'claw', 'ring']],
+    melon: [['roll', 'lob', 'slam'], ['roll', 'ring', 'slam', 'lob'], ['roll', 'slam', 'rain', 'roll', 'ring']],
+    fish: [['dive', 'lob', 'flood'], ['dive', 'ring', 'flood', 'lob'], ['dive', 'flood', 'ring', 'dive', 'lob']],
+    scorp: [['gust', 'burrow', 'lob'], ['burrow', 'gust', 'ring', 'slam'], ['burrow', 'gust', 'rain', 'burrow', 'ring']],
+    claw: [['claw', 'sweep', 'lob'], ['sweep', 'claw', 'ring', 'slam'], ['claw', 'sweep', 'flood', 'claw', 'ring']],
     gold: [['lob', 'rain', 'slam', 'flood'], ['flood', 'ring', 'slam', 'lob', 'rain'], ['slam', 'ring', 'flood', 'rain', 'slam', 'lob']]
   };
-  const CALLS = { melon: [0, 1], fish: [2, 2], scorp: [3, 0], claw: [0, 2] };
-  const LEN = { roll: 215, spawn: 60, dive: 170, burrow: 175, gust: 150, claw: 190, sweep: 225, lob: 110, slam: 130, rain: 130, ring: 90, flood: 250 };
+  const LEN = { roll: 215, dive: 170, burrow: 175, gust: 150, claw: 190, sweep: 225, lob: 110, slam: 130, rain: 130, ring: 90, flood: 250 };
   const DIRS = Array.from({ length: 14 }, (_, i) => [snap(Math.cos(i / 14 * 6.28319) * 2), snap(Math.sin(i / 14 * 6.28319) * 2)]);
 
   function harm(s, v, kind) {
@@ -618,7 +616,7 @@
     if (b.st === 4) { if (++b.t >= 330) { b.st = 5; b.t = 0; } return true; }
     return false;
   }
-  function enter(s, D) { s.P.forEach((p, i) => { spawn(s, D, i); p.R.m = 0; }); }
+  function enter(s, D) { s.E = []; s.P.forEach((p, i) => { spawn(s, D, i); p.R.m = 0; }); }
 
   function boss(s, D, inp) {
     const b = s.bo, d = D.boss;
@@ -669,12 +667,6 @@
         b.vx = b.rs * (2.6 + b.ph * 0.5); b.x = snap(b.x + b.vx);
         if (b.x > (d.x1 - 2.5) * T) { b.x = (d.x1 - 2.5) * T; b.rs = -1; b.bang = s.t; } else if (b.x < (d.x0 + 2.5) * T) { b.x = (d.x0 + 2.5) * T; b.rs = 1; b.bang = s.t; }
       }
-    } else if (b.a === 'spawn') {
-      if (at === 25) for (let k = 0; k < 2; k++) {
-        if (s.E.filter(e => !e.dead).length >= 4) break;
-        const kind = CALLS[d.type][(b.n + k) % 2], z = foe(kind, (d.x0 + (k ? 25 : 4)) * T, kind === 2 ? 12 * T : 2 * T, -1), j = s.E.findIndex(e => e.dead > 40);
-        z.d = k ? -1 : 1; if (j >= 0) s.E[j] = z; else s.E.push(z);
-      }
     } else if (b.a === 'dive') {
       if (at < 40) { b.hid = at > 12 ? 1 : 0; b.y = floor + at * 3; }
       if (at === 40) { b.rs = tgt && cx(tgt) < (d.x0 + 15) * T ? 1 : -1; b.x = (d.x0 + (b.rs > 0 ? 3 : 27)) * T; for (const p of s.P) if (p.R.m === 2 && p.R.k === 7) p.R.m = 3; }
@@ -699,7 +691,7 @@
       const z = at % 75, hi = ((at / 75 | 0) + b.n) % 2;
       b.lz = at < 225 && z < 66 ? [hi ? 13.2 * T : 19.2 * T, z < 48 ? 0 : 1] : null;
     } else if (b.a === 'flood') b.sg = at < 80 ? 1 : at < 220 ? 2 : 0;
-    if (b.at >= LEN[b.a]) { calm(b); b.gap = 62 - b.ph * 16; }
+    if (b.at >= LEN[b.a]) { calm(b); b.gap = 84 - b.ph * 16; }
   }
 
   function act(s, p, n) { p.an = n; p.aq = s.t; }
@@ -1207,5 +1199,5 @@
   const jetOn = (j, t) => (t + j.ph) % j.per < j.on;
   function retry(s, D) { s.over = 0; full(s); fresh(s, D); }
 
-  return { GA, PICK, LIVES, giveUp, scatter, MINI, CHAOS, CL, HOT, chaosAt, has, FOE, REACH, FRAG, pans, beam, leverOk, WEAPONS, WEAK, RING, FOOT, ringOk, bellOk, T, ROWS, H, B, PW, PH, RANGE, MELT, CRUMBLE, REGROW, cx, cy, create, step, retry, aim, targets, anchor, railPos, jetOn, solids, SOLID, tile };
+  return { GA, PICK, LIVES, HEARTS, atBoss, giveUp, scatter, MINI, CHAOS, CL, HOT, chaosAt, has, FOE, REACH, FRAG, pans, beam, leverOk, WEAPONS, WEAK, RING, FOOT, ringOk, bellOk, T, ROWS, H, B, PW, PH, RANGE, MELT, CRUMBLE, REGROW, cx, cy, create, step, retry, aim, targets, anchor, railPos, jetOn, solids, SOLID, tile };
 });
