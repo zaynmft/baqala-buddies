@@ -276,6 +276,7 @@ const FX = {
       a.rt = (a.rt || 0) + 1;
     });
     if (pv) {
+      s.K.forEach((k, i) => { if (k >= 15 && pv.bell[i] < 15 || k > pv.bell[i] + 12) { const q = D.cords[i], X = q.x * T + 8, Y = q.y * T + 8; if (Math.abs(X - view.x - view.w / 2) > view.w * 0.8) return; Sound.play('bell'); this.ring(X, Y, '#fff', 40); this.ring(X, Y, '#ffd23f', 62); this.burst(X, Y, 16, ['#ffd23f', '#fff', '#f0a020'], 2.6); this.say(X, Y - 20, 'DING!'); } });
       if (s.n > 1) { s.P.forEach((p, i) => { const w = pv.wait[i]; if (p.wait && !w) { Sound.play('warn'); const b = s.bo && s.bo.st === 3, nm = label(i); if (b) { G.say = { t: 100, s: 'THE BOSS HEALS!' }; this.ring(s.bo.x, s.bo.y, '#8ee36b', 90); } if (i !== ME() && !s.over) G.hint = { t: 420, s: nm + (b ? ' is out of respawns. Beat the boss without them' : ' is out of respawns. Reach the next flag to bring them back. Stuck? Hold R') }; } if (!p.wait && w && !p.dead) { this.ring(Sim.cx(p), Sim.cy(p), '#ffd23f', 50); this.say(Sim.cx(p), p.y - 16, 'BACK IN!'); Sound.play('check'); } }); if (s.over && !pv.over) { Sound.play('roar'); G.hint = null; } }
       s.coins.forEach((c, i) => { if (c && !pv.coins[i]) { const q = D.coins[i]; this.burst(q.x * T + 8, q.y * T + 8, 20, ['#ffd23f', '#fff0a8', '#fff'], 2.2, 0.6, 0.06); this.ring(q.x * T + 8, q.y * T + 8, '#ffd23f', 28); Sound.play('coin'); } });
       if (s.cp > pv.cp) { const c = D.cps[s.cp]; this.burst(c.x * T + 8, c.y * T - 30, 26, ['#ffd23f', '#e23d3d', '#29a99b', '#fff4dc'], 2.4, 1.5); Sound.play('check'); }
@@ -306,7 +307,7 @@ const FX = {
       if (s.bo && pv.bo) this.boss(s, D, pv.bo);
       if (s.win && !pv.win) Sound.play('win');
     }
-    this.prev = { wait: s.P.map(p => p.wait), over: s.over, coins: s.coins.slice(), cp: s.cp, D: s.D.slice(), I: s.I.slice(), X: s.X.slice(), Q: s.Q.slice(), T: s.T, E: s.E.map(e => ({ dead: e.dead, hb: e.hb, thr: e.thr, ch: e.ch, st: e.st, rd: e.rd, g: e.g })), bp: s.P.map(p => p.bp), ck: s.ck ? { ...s.ck } : null, cz: s.cz ? { e: s.cz.e.slice(), t: s.cz.t, ring: s.cz.ring, pr: s.cz.pr.map(q => [q.x, q.y]) } : null, tp: s.P.map(p => p.tp), pk: s.P.map(p => p.st.prank), bo: s.bo ? { ...s.bo, pr: s.bo.pr.length, sh: s.bo.sh.map(q => ({ ...q })), K: s.K.slice(), ph: s.bo.ph, php: s.P.map(p => p.hp), pwc: s.P.map(p => p.wc), pwp: s.P.map(p => p.wp) } : null, win: s.win };
+    this.prev = { bell: s.K.slice(), wait: s.P.map(p => p.wait), over: s.over, coins: s.coins.slice(), cp: s.cp, D: s.D.slice(), I: s.I.slice(), X: s.X.slice(), Q: s.Q.slice(), T: s.T, E: s.E.map(e => ({ dead: e.dead, hb: e.hb, thr: e.thr, ch: e.ch, st: e.st, rd: e.rd, g: e.g })), bp: s.P.map(p => p.bp), ck: s.ck ? { ...s.ck } : null, cz: s.cz ? { e: s.cz.e.slice(), t: s.cz.t, ring: s.cz.ring, pr: s.cz.pr.map(q => [q.x, q.y]) } : null, tp: s.P.map(p => p.tp), pk: s.P.map(p => p.st.prank), bo: s.bo ? { ...s.bo, pr: s.bo.pr.length, sh: s.bo.sh.map(q => ({ ...q })), K: s.K.slice(), ph: s.bo.ph, php: s.P.map(p => p.hp), pwc: s.P.map(p => p.wc), pwp: s.P.map(p => p.wp) } : null, win: s.win };
   },
   chaos(s, D, pv) {
     const c = s.cz, o = pv.cz; if (!o) return; const n = Sim.chaosAt(c, D, s.n === 1), hit = v => o.t < v && c.t >= v;
@@ -366,7 +367,7 @@ const FX = {
     if (b.pr.length > v.pr) Sound.play(b.a === 'ring' ? 'fizz' : 'lob');
     if (b.rain.length && !v.rain.length) Sound.play('warn'); if (!b.rain.length && v.rain.length) Sound.play('drop');
     if (b.sg !== v.sg) { if (b.sg === 1) Sound.play('warn'); if (b.sg === 2) Sound.play('flood'); }
-    if (b.bc <= 0 && v.bc > 0) { Sound.play('bell'); } s.K.forEach((k, i) => { if (k >= 15 && v.K[i] < 15) Sound.play('bell'); });
+    if (b.bc <= 0 && v.bc > 0) { Sound.play('bell'); }
     s.P.forEach((p, i) => {
       if (p.hp < v.php[i] && p.hp >= 0) { Sound.play('hurt'); if (i === ME()) { this.shake = 10; this.red = 14; } this.burst(Sim.cx(p), Sim.cy(p), 12, [Art.SNACKS[p.k].col, '#fff'], 2); }
       if (p.wc > v.pwc[i] && p.wp === v.pwp[i]) { const W = Sim.WEAPONS[p.wp]; if (W) { Sound.play(W.id); this.A[i].qv -= 0.05; this.A[i].kick = 6; } }
@@ -612,7 +613,7 @@ function things(s, D) {
   D.doors.forEach((d, i) => {
     const h = d.h * T - s.D[i], X = d.x * T, Y = d.y * T, w = d.w * T, c = d.boss || d.entry ? '#e23d3d' : HUES[i % 6]; if (!see(X, w)) return;
     if (d.w > 1) { if (h > 0) { const o = s.D[i] * 3; for (const sd of [0, 1]) { const ww = Math.max(0, w / 2 - o / 2 * 1), x = sd ? X + w - ww : X; R(x, Y, ww, T, INK); R(x + 1, Y + 1, ww - 2, T - 2, '#8fa3b5'); for (let k = 3; k < ww - 2; k += 5) R(x + k, Y + 1, 2, T - 2, '#b9c9d6'); } R(X + w / 2 - 4, Y + 5, 8, 6, c); } return; }
-    R(X - 2, Y - 4, w + 4, 6, INK); R(X - 1, Y - 3, w + 2, 4, c); const ti = s.n === 1 && !d.boss && !d.entry ? d.src.map(q => q[0] === 'P' ? [s.S[+q.slice(1)], D.plates[+q.slice(1)].tm] : q[0] === 'K' ? [s.K[+q.slice(1)] - 15, D.cords[+q.slice(1)].tm] : [0, 0]).sort((a, b) => b[0] - a[0])[0] : null; if (ti && ti[1] && ti[0] > 0) { const u = Math.min(1, ti[0] / ti[1]); R(X - 12, Y - 15, 40, 8, INK); R(X - 11, Y - 14, 38 * u, 6, u < 0.35 && t % 10 < 5 ? '#fff' : u < 0.35 ? '#ff5d4d' : c); } if (d.foe && h > 0) { const n = s.E.filter(e => !e.dead && e.gr === +d.src[0].slice(1)).length; if (n) bubble(X + 8, Y - 14, n + ' left', '#ff8a6b'); }
+    R(X - 2, Y - 4, w + 4, 6, INK); R(X - 1, Y - 3, w + 2, 4, c); const ti = !d.boss && !d.entry && (s.n === 1 || d.src.every(q => q[0] === 'K')) ? d.src.map(q => q[0] === 'P' ? [s.S[+q.slice(1)], D.plates[+q.slice(1)].tm] : q[0] === 'K' ? [s.K[+q.slice(1)] - 15, D.cords[+q.slice(1)].tm || 150] : [0, 0]).sort((a, b) => b[0] - a[0])[0] : null; if (ti && ti[1] && ti[0] > 0) { const u = Math.min(1, ti[0] / ti[1]); R(X - 12, Y - 15, 40, 8, INK); R(X - 11, Y - 14, 38 * u, 6, u < 0.35 && t % 10 < 5 ? '#fff' : u < 0.35 ? '#ff5d4d' : c); } if (d.foe && h > 0) { const n = s.E.filter(e => !e.dead && e.gr === +d.src[0].slice(1)).length; if (n) bubble(X + 8, Y - 14, n + ' left', '#ff8a6b'); }
     if (h > 0) { R(X + 1, Y, w - 2, h, INK); for (let k = 0; k < h; k += 4) { R(X + 2, Y + h - k - 4, w - 4, 3, '#b9c9d6'); R(X + 2, Y + h - k - 2, w - 4, 1, '#7d92a5'); } R(X + 2, Y + h - 4, w - 4, 3, c); }
   });
   D.freezes.forEach((f, i) => { const X = f.x * T, Y = f.y * T, w = f.w * T, z = s.Z[i]; if (!see(X, w)) return; if (z > 0) { const k = z < 30 ? (z >> 2) % 2 : 0; R(X, Y - 1, w, 10, INK); R(X, Y, w, 8, k ? '#8fd4ea' : '#c9f4ff'); R(X, Y, w, 2, '#fff'); for (let a = 6; a < w; a += 22) { R(X + a, Y + 3, 8, 1, '#fff'); if (z < f.hold - 4) { R(X + a + 9, Y + 2, 1, 4, '#4fa3c0'); R(X + a + 10, Y + 5, 3, 1, '#4fa3c0'); } } } else for (let a = 4; a < w; a += 16) R(X + a, Y + 3, 5, 1, '#ffffff66'); });
@@ -743,7 +744,7 @@ function chaosHud(s, D, t, pos) {
 
 const fmt = e => {
   const nm = i => (G.rp.pl[i] || { name: 'Someone' }).name, A = nm(e.i), Z = e.who >= 0 ? nm(e.who) : '';
-  const M = { prank: Z + ' fed ' + A + ' to a monster', boom: Z ? Z + '\'s order got ' + A + ' too' : A + ' held the order too long', rammed: Z + ' parked a goat on ' + A, thrown: 'Goats have no brakes, ' + A, spill: A + ' spilled the order', catch: 'What a catch, ' + A, squash: A + ' made a snack of it', foe0: A + ' lost to a falafel', foe1: A + ' lost to an onion', foe2: A + ' got swatted by a fly', foe3: 'Not a pillow, ' + A, foe4: A + ' met the goat', foe6: A + ' lost to the smallest one here', water: Art.WORLDS[G.D.world].hot ? A + ' got deep fried' : A + ' cannot swim', fall: A + ' found the floor', spike: A + ' sat on something sharp', jet: A + ' is well done', laser: A + ' is extra crispy', lava: 'Soup of the day: ' + A, boss: A + ' got served', clean: 'No funny deaths. Suspicious' };
+  const M = { prank: Z + ' fed ' + A + ' to a monster', boom: Z ? Z + '\'s order got ' + A + ' too' : A + ' held the order too long', rammed: Z + ' knocked ' + A + ' flying', thrown: 'Goats have no brakes, ' + A, spill: A + ' spilled the order', catch: 'What a catch, ' + A, squash: A + ' made a snack of it', foe0: A + ' lost to a falafel', foe1: A + ' lost to an onion', foe2: A + ' got swatted by a fly', foe3: 'Not a pillow, ' + A, foe4: A + ' met the goat', foe6: A + ' lost to the smallest one here', water: Art.WORLDS[G.D.world].hot ? A + ' got deep fried' : A + ' cannot swim', fall: A + ' found the floor', spike: A + ' sat on something sharp', jet: A + ' is well done', laser: A + ' is extra crispy', lava: 'Soup of the day: ' + A, boss: A + ' got served', clean: 'No funny deaths. Suspicious' };
   if (e.mt && (e.why === 'water' || e.why === 'fall')) return A + ' took the goat swimming'; if (e.fl && (e.why === 'water' || e.why === 'fall')) return A + ' went flying'; return M[e.why] || A + ' had a bad time';
 };
 function replay(c, res) {

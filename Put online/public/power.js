@@ -6,22 +6,23 @@ const Power = (() => {
   const onView = x => Math.abs(x - view.x - view.w / 2) < view.w * 0.8;
   const impact = (x, y, big, o = {}) => { if (G.clock - st.last < 66 || !onView(x)) return false; st.last = G.clock; st.hit = { t: 0, c: G.clock, x, y, big: big > 1 ? 2 : 1, shot: 0, k: o.k || 0, ux: o.ux || 0, uy: o.uy || 0, ray: o.ray || 0, seed: G.clock % 97 }; return true; };
   const WORD = [['طاخ!', 'دوم!', 'بوم!'], ['طراااخ!', 'دووووم!', 'بووووم!']];
-  function land(x, y, d, k, lv, mine) {
+  function land(x, y, d, k, lv, mine, by, kill) {
     if (!onView(x)) return;
     st.sparks.push({ x, y, d, k, lv, t: 0, n: (G.clock * 7 + x | 0) % 997 }); if (st.sparks.length > 14) st.sparks.shift();
     if (lv > 1 && !st.words.some(q => q.t < 16)) { st.words.push({ x: x + d * 16, y: y - 26, s: WORD[lv - 2][(G.clock + (x | 0)) % 3], t: 0, lv, k }); if (st.words.length > 3) st.words.shift(); }
     FX.shake = Math.max(FX.shake, [0, 5, 11, 18][lv]); Sound.play(lv === 1 ? 'hit' : lv === 2 ? 'impact' : 'mega');
     if (mine) { st.combo = G.clock - st.comboAt < 100 ? st.combo + 1 : 1; st.comboAt = G.clock; st.comboT = 0; }
-    if (mine && (lv < 2 || !impact(x, y, lv - 1, { k, ux: d }))) { if (G.clock - st.stopAt > 12 && mode !== 'off') { st.stopAt = G.clock; st.stop = G.clock + 2 + lv; } } else if (!mine && lv > 2) impact(x, y, 1, { k, ux: d });
+    const ray = by && k === 0 && by.am > 0; if (mine && kill && lv > 2 && impact(ray ? Sim.cx(by) + by.ux * 30 : x, ray ? Sim.cy(by) + by.uy * 30 : y, 2, { k, ux: ray ? by.ux : d, uy: ray ? by.uy : 0, ray })) return;
+    if (mine && lv < 3 && G.clock - st.stopAt > 12 && mode !== 'off') { st.stopAt = G.clock; st.stop = G.clock + 3; }
   }
   const FULL = { 2: 1, 4: 1, 9: 1, 11: 1, 14: 1, 15: 1, 16: 1 };
   function contacts(s) {
     s.E.forEach((e, i) => {
       const o = st.foes[i]; st.foes[i] = { hp: e.hp, dead: e.dead }; if (!o || e.hu < 0 || !s.P[e.hu]) return;
       const kill = e.dead && !o.dead, p = s.P[e.hu]; if (!kill && !(e.hp < o.hp && !e.dead) || kill && !['power', 'stomp', 'dash', 'ram', 'bump'].includes(e.how)) return;
-      land(Sim.cx(e), Sim.cy(e), e.hx || p.f, p.k, !kill ? 1 : p.am > 0 || p.mu > 0 || FULL[p.an] && s.t - p.aq < 30 ? 3 : 2, e.hu === ME());
+      land(Sim.cx(e), Sim.cy(e), e.hx || p.f, p.k, !kill ? 1 : p.am > 0 || p.mu > 0 || FULL[p.an] && s.t - p.aq < 30 ? 3 : 2, e.hu === ME(), p, kill);
     });
-    const b = s.bo; if (b && b.hw !== undefined && b.hw !== st.bh) { const p = s.P[b.hu]; if (p && b.st === 3 && s.t - b.hw < 12 && G.clock - (st.bt || -99) > 7) { st.bt = G.clock; const full = p.am > 0 || FULL[p.an] && s.t - p.aq < 14; land(b.x + (Sim.cx(p) < b.x ? -18 : 18), b.y + Math.max(-20, Math.min(20, Sim.cy(p) - b.y)), Sim.cx(p) < b.x ? 1 : -1, p.k, full ? (G.clock - st.last > 66 ? 3 : 1) : p.mu > 0 ? 1 : 2, b.hu === ME()); } st.bh = b.hw; }
+    const b = s.bo; if (b && b.hw !== undefined && b.hw !== st.bh) { const p = s.P[b.hu]; if (p && (b.st === 3 || b.hp <= 0) && s.t - b.hw < 12 && (b.hp <= 0 || G.clock - (st.bt || -99) > 7)) { st.bt = G.clock; const full = p.am > 0 || FULL[p.an] && s.t - p.aq < 14; land(b.x + (Sim.cx(p) < b.x ? -18 : 18), b.y + Math.max(-20, Math.min(20, Sim.cy(p) - b.y)), Sim.cx(p) < b.x ? 1 : -1, p.k, b.hp <= 0 && (full || p.mu > 0) ? 3 : full || p.mu > 0 ? 1 : 2, b.hu === ME(), p, b.hp <= 0); } st.bh = b.hw; }
     for (const L of [st.sparks, st.booms, st.words]) for (const q of L) q.t++;
     st.sparks = st.sparks.filter(q => q.t < 16 + q.lv * 4); st.booms = st.booms.filter(q => q.t < 34); st.words = st.words.filter(q => q.t < 30); st.comboT++;
   }
@@ -38,16 +39,16 @@ const Power = (() => {
         if (p.an === 5) { snd('jab'); } if (p.an === 7) { snd(p.aq % 8 < 4 ? 'jab' : 'whiff'); if (near) FX.shake = Math.max(FX.shake, 2.4); }
         if (p.an === 8) snd('drop'); if (p.an === 9) snd('drop');
         if (p.an === 10) { snd('slam'); FX.puff(x, by, 14, '#fff5d6', 1.8); FX.ring(x, by - 4, S.light, 40); FX.shake = Math.max(FX.shake, 5); chips(x, by, 10); }
-        if (p.an === 11) { snd('crush'); impact(x, by, 2, { k: 3 }); FX.shake = 20; FX.ring(x, by - 6, '#fff', 120); FX.ring(x, by - 6, '#ffb02e', 90); FX.puff(x, by, 34, '#e6dcc4', 4); chips(x, by, 46); if (near) FX.say(x, by - 60, 'CRUNCH!'); }
+        if (p.an === 11) { snd('crush'); FX.shake = 20; FX.ring(x, by - 6, '#fff', 120); FX.ring(x, by - 6, '#ffb02e', 90); FX.puff(x, by, 34, '#e6dcc4', 4); chips(x, by, 46); if (near) FX.say(x, by - 60, 'CRUNCH!'); }
         if (p.an === 12) { snd('leap'); FX.puff(x, by, 22, '#fff', 2.6); FX.ring(x, by, '#ffd23f', 46); FX.shake = Math.max(FX.shake, 6); }
         if (p.an === 13) { snd('shrink'); FX.puff(x, y, 18, '#ffd97a', 1.6); }
         if (p.an === 14) { snd('snapin'); FX.shake = Math.max(FX.shake, 14); st.booms.push({ x, y, t: 0, k: 1, r: 70 }); FX.ring(x, y, '#fff', 60); FX.ring(x, y, '#7be6d4', 92); for (let q = 0; q < 26; q++) { const a = q / 26 * TAU; FX.parts.push({ x: x + Math.cos(a) * 16, y: y + Math.sin(a) * 16, vx: Math.cos(a) * 5, vy: Math.sin(a) * 5, g: 0, l: 15, c: ['#fff', '#e6ebf0', '#7be6d4', '#c07a45'][q % 4], z: 3 }); } if (near) FX.say(x, y - 34, 'SNAP!'); }
-        if (p.an === 16) { snd('shatter'); impact(x, y, 2, { k: 1 }); FX.shake = 22; st.booms.push({ x, y, t: 0, k: 1, r: 90 }); FX.ring(x, y, '#fff', 120); FX.ring(x, y, '#c07a45', 170); for (let q = 0; q < 50; q++) { const a = Math.random() * TAU, v = 3 + Math.random() * 8; FX.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 0.05, l: 18 + Math.random() * 16, c: ['#5d2f17', '#8f5029', '#c07a45', '#dfe6ec', '#19a598'][q % 5], z: 3 }); } }
-        if (p.an === 15) { snd('crush'); impact(x + p.f * 60, y, 2, { k: 2, ux: p.f, ray: 1 }); FX.shake = 26; FX.ring(x + p.f * 70, y, '#fff', 110); FX.ring(x + p.f * 90, y, '#ffd23f', 150); for (let q = 0; q < 46; q++) FX.parts.push({ x: x + p.f * 20, y: y + (Math.random() - 0.5) * 30, vx: p.f * (4 + Math.random() * 9), vy: (Math.random() - 0.5) * 5, g: 0.02, l: 20 + Math.random() * 20, c: ['#fff', '#ffe27a', '#f2a416'][q % 3], z: 3, w: 10 }); }
+        if (p.an === 16) { snd('shatter'); FX.shake = 22; st.booms.push({ x, y, t: 0, k: 1, r: 90 }); FX.ring(x, y, '#fff', 120); FX.ring(x, y, '#c07a45', 170); for (let q = 0; q < 50; q++) { const a = Math.random() * TAU, v = 3 + Math.random() * 8; FX.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 0.05, l: 18 + Math.random() * 16, c: ['#5d2f17', '#8f5029', '#c07a45', '#dfe6ec', '#19a598'][q % 5], z: 3 }); } }
+        if (p.an === 15) { snd('crush'); FX.shake = 26; FX.ring(x + p.f * 70, y, '#fff', 110); FX.ring(x + p.f * 90, y, '#ffd23f', 150); for (let q = 0; q < 46; q++) FX.parts.push({ x: x + p.f * 20, y: y + (Math.random() - 0.5) * 30, vx: p.f * (4 + Math.random() * 9), vy: (Math.random() - 0.5) * 5, g: 0.02, l: 20 + Math.random() * 20, c: ['#fff', '#ffe27a', '#f2a416'][q % 3], z: 3, w: 10 }); }
         if (p.an === 6) snd('hush');
       }
       o.aq = p.aq; o.an = p.an;
-      if (p.an === 2 && p.am > 0 && p.am <= Sim.GA.beam - Sim.GA.wind && !(o.am <= Sim.GA.beam - Sim.GA.wind && o.am > 0)) { snd('cannon'); impact(x + p.ux * 30, y + p.uy * 30, 2, { k: 0, ux: p.ux, uy: p.uy, ray: 1 }); FX.shake = 24; st.booms.push({ x: x + p.ux * 14, y: y + p.uy * 14, t: 0, k: 0, r: 44 }); }
+      if (p.an === 2 && p.am > 0 && p.am <= Sim.GA.beam - Sim.GA.wind && !(o.am <= Sim.GA.beam - Sim.GA.wind && o.am > 0)) { snd('cannon'); FX.shake = 24; st.booms.push({ x: x + p.ux * 14, y: y + p.uy * 14, t: 0, k: 0, r: 44 }); }
       if (p.k === 0 && o.am > 0 && !(p.am > 0) && o.len) { const X = x + p.ux * o.len, Y = y + p.uy * o.len; snd('mega'); st.booms.push({ x: X, y: Y, t: 0, k: 0, r: 96 }); FX.shake = Math.max(FX.shake, 20); FX.ring(X, Y, '#fff', 110); FX.ring(X, Y, '#f0c48a', 80); FX.burst(X, Y, 46, ['#a85a26', '#f0c48a', '#fff3dc', '#6b2f12'], 5, 1.4, 0.12); FX.puff(X, Y, 26, '#fff', 3.4); }
       if (p.am > 0 && p.k === 0 && p.am < Sim.GA.beam - Sim.GA.wind && near) FX.shake = Math.max(FX.shake, 5);
       if (p.am > 0 && p.k === 1) { const A = Sim.GA.storm - p.am; if (A === 2) snd('crackle'); if (A === 9) snd('crackle'); if (A > 16 && A < 78 && A % 9 === 0) snd('swirl'); if (A === 80) snd('suck'); if (A > 84 && A < 110 && A % 3 === 0) snd('click'); if (A > 15 && near) FX.shake = Math.max(FX.shake, A < 78 ? 2.5 : 1.4); }

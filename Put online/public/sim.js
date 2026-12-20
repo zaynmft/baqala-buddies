@@ -28,7 +28,7 @@
   const FOOT = { ice: 60, gold: 44, melon: 44, fish: 44, scorp: 40, claw: 52 };
   const FOE = [{ w: 18, h: 15 }, { w: 15, h: 15 }, { w: 18, h: 13 }, { w: 20, h: 15 }, { w: 22, h: 17 }, { w: 24, h: 17 }, { w: 12, h: 11 }];
   const GA = { idle: 0.1, hold: 0.55, hit: 20, coin: 30, ready: 24, form: 480, beam: 84, wind: 30, storm: 112, far: 168, sip: 40 };
-  const PICK = [1, 2, 3, 5, 10], LIVES = 3, OVER = 170;
+  const PICK = [1, 2, 3, 5, 10], LIVES = 3, OVER = 170, CREW = [1, 1.8, 2.5, 3.1];
   const MINI = { hp: [2, 3, 3, 4], run: [1, 1.5, 1.6, 1.7], see: [112, 240, 250, 260] };
   const REACH = 124, FRAG = 42;
 
@@ -92,7 +92,7 @@
     s.E = D.foes.map((f, i) => foe(f.k, f.x * T, f.y * T - FOE[f.k].h, i, f.g, s.n));
     s.V = D.lavas.map(l => ({ y: l.y0 * T, on: 0 }));
     if (D.boss) {
-      const max = D.boss.hp * s.n;
+      const max = Math.round(D.boss.hp * CREW[s.n - 1]);
       s.bo = { st: 0, t: 0, hp: max, max, x: (D.boss.x0 + 15) * T, y: 20 * T - FOOT[D.boss.type], vx: 0, a: '', at: 0, n: 0, gap: 60, ph: 0, pr: [], sh: [], rain: [], wk: 0, wh: [-99, -99], wo: [-1, -1], bal: 0, down: 0, dcd: 300, bc: 420, hurt: 0, stun: 0, sg: 0, ch: 0, wipe: 0, big: 0, hid: 0, gw: 0, lz: null, rs: 1, bang: -99 };
       for (const p of s.P) p.rd = 0;
     } else s.bo = null;
@@ -153,7 +153,7 @@
     if (s.n < 2 || p.wait) return;
     if (p.lv > 0) p.lv--; else {
       p.wait = 1; p.dead = 99; s.cm &= ~(1 << s.P.indexOf(p));
-      if (s.bo && s.bo.st === 3 && s.bo.hp > 0) { const b = s.bo; b.hp += b.max * 0.08; b.max = Math.max(b.max, b.hp); b.fed = s.t; }
+      if (s.bo && s.bo.st === 3 && s.bo.hp > 0) { const b = s.bo; b.hp += b.max * 0.05; b.max = Math.max(b.max, b.hp); b.fed = s.t; }
     }
     if (s.P.every(q => q.wait)) s.over = OVER;
   }
@@ -258,6 +258,7 @@
     return ph < 0 || s.bo.st === 3 && ph === s.bo.ph && s.bo.bc <= 0;
   }
   const leverOk = (s, l) => !l.solo || s.n === 1;
+  const chime = (D, j) => D.cords[j].tm || 150;
   function pullLever(s, j) { if (!s.LV[j]) { s.T ^= 1; s.LV = s.LV.map(() => 14); } }
   function targets(s, D, i) {
     const p = s.P[i], out = [];
@@ -327,7 +328,7 @@
       for (let j = 0; j < D.cords.length; j++) {
         const c = D.cords[j], x = c.x * T + 8, y = c.y * T + 8;
         if (!bellOk(s, D, j)) continue;
-        if (Math.abs(R.x - x) < 9 && Math.abs(R.y - y) < 9) return at(6, j, x, y);
+        if (Math.abs(R.x - x) < 12 && Math.abs(R.y - y) < 12) return at(6, j, x, y);
       }
       if (s.bo && s.bo.st === 3 && ringOk(s)) for (let j = 0; j < 2; j++) {
         const x = s.bo.x + RING[j][0], y = s.bo.y + RING[j][1];
@@ -453,8 +454,8 @@
       s.S[i] = c >= need || (pl.latch && s.S[i]) ? pl.tm || 1 : Math.max(0, s.S[i] - 1);
     });
     const pull = D.cords.map(() => 0);
-    s.P.forEach((p, i) => { if (p.R.m === 2 && p.R.k === 6 && (inp[i][0] & B.UP)) pull[p.R.i] = 1; });
-    s.K = s.K.map((v, i) => { const m = D.cords[i].tm; if (m && v >= 15) return pull[i] ? 15 + m : v > 15 ? v - 1 : 0; return pull[i] ? Math.min(20, v + 1) : Math.max(0, v - 2); });
+    s.P.forEach((p, i) => { if (p.R.m === 2 && p.R.k === 6 || !p.dead && !p.out && (p.ds > 0 || p.sm)) D.cords.forEach((c, j) => { if (p.R.m === 2 && p.R.k === 6 ? p.R.i === j : bellOk(s, D, j) && Math.abs(c.x * T + 8 - cx(p)) < 22 && Math.abs(c.y * T + 8 - cy(p)) < 26) pull[j] = 1; }); });
+    s.K = s.K.map((v, i) => pull[i] ? 15 + chime(D, i) : v > 15 ? v - 1 : 0);
     const one = q => { const n = +q.slice(1); return q[0] === 'P' ? s.S[n] : q[0] === 'E' ? s.E.every(e => e.gr !== n || e.dead) : s.K[n] >= 15; };
     const on = src => src.some(one), all = src => src.every(one);
     s.LV = s.LV.map(v => Math.max(0, v - 1));
@@ -708,6 +709,7 @@
     const b = s.bo;
     if (b && b.st === 3 && dmg && test(b.x, b.y, BR)) { harm(s, dmg); b.hu = i; b.hw = s.t; n++; }
     if (shove) s.P.forEach((q, j) => { if (j !== i && !q.dead && !q.out && q.by < 0 && test(cx(q), cy(q), 8)) shove(q, j); });
+    D.cords.forEach((c, j) => { if (bellOk(s, D, j) && test(c.x * T + 8, c.y * T + 8, 10)) s.K[j] = 15 + chime(D, j); });
     if (pow) D.ices.forEach((c, j) => { if (!s.I[j] && !c.crack && test((c.x + c.w / 2) * T, Math.max(c.y * T, Math.min((c.y + c.h) * T, cy(p))), c.w * 8)) s.I[j] = MELT; });
     return n;
   }

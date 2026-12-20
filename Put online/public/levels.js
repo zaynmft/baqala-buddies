@@ -454,7 +454,7 @@
   };
   const ONESIGN = {
     split: 'The plate opens the door for a moment. Run!', wall: 'Too high to jump? Grab the block and swing up.', leap: 'Burnt blocks crumble once you grab them. Keep moving.', freeze: 'The plate freezes the water for a moment. Run!',
-    den: 'Jump on monsters or use your ability. Spikes need a full gauge.', cord: 'Grapple the bell and reel in. The door shuts again soon.', crate: 'Rope the crate and drag it onto the plate.', melt: 'Hold right click until the gauge is full, then let go. Ice does not like that.',
+    den: 'Jump on monsters or use your ability. Spikes need a full gauge.', cord: 'Hook the bell or hit it. The door shuts again soon.', crate: 'Rope the crate and drag it onto the plate.', melt: 'Hold right click until the gauge is full, then let go. Ice does not like that.',
     glide: 'Burnt blocks again. Do not hang around.', shaft: 'The chilli oil rises once you climb in. Ring the bell, then climb.', weigh: 'Touch the plate in the pit, then run for the door.', vault: 'Wait for the laser to blink off. Levers swap the striped walls.',
     flip: 'Grapple the boxes above you in mid-air to swap the floor.', laser: 'The lasers blink. Go when they are off.', portal: 'The faster you go in, the faster you come out. Watch the lasers.', fan: 'The plate turns on the fan for a few seconds.', scale: 'Too high to jump? Grab the block and swing up.', post: 'Go through the portal, touch the plate, then get out before the door shuts.'
   };
@@ -477,7 +477,7 @@
         ['freeze', { a: 10, b: 12, hold: 50, coin: [[21, 14]], sign: 'The plate keeps the water frozen. Who goes first?' }],
         ['wall', { h: 7, ice: 1 }],
         ['den', { foes: [[0, 14], [0, 20]], sign: 'Jump on monsters. Or rope one, hold it still and let a friend do it.' }],
-        ['cord', { coin: [[13, 15]], sign: 'Grapple the bell and reel in to hold the door open.' }]
+        ['cord', { coin: [[13, 15]], sign: 'Hook the bell or hit it with your ability to open the door.' }]
       ]
     },
     {
@@ -506,7 +506,7 @@
         ['swing', { gap: 27, hooks: [[4, 12], [13, 12], [22, 12]], pillars: [[9, 18]], coin: [[17, 17]] }],
         ['wall', { h: 7, ice: 1, coin: [[13, 7]] }],
         ['cord', { jets: 1 }],
-        ['boss', { hp: 4800, coin: [[25, 5]] }]
+        ['boss', { hp: 2200, coin: [[25, 5]] }]
       ]
     },
     {
@@ -554,7 +554,7 @@
         ['swing', { gap: 36, crumble: 1, hooks: [[4, 12], [13, 12], [22, 12], [31, 12]], coin: [[17, 17]] }],
         ['split', { n: 2, jets: 2, coin: [[17, 10]] }],
         ['leap', { hooks: [[4, 12, 2], [12, 11, 0], [20, 12, 2]] }],
-        ['boss', { surge: 1, hp: 6000, coin: [[25, 4]] }]
+        ['boss', { surge: 1, hp: 2500, coin: [[25, 4]] }]
       ]
     },
     {
@@ -600,7 +600,7 @@
         ['lure', { spiky: 1, coin: [[21, 13]] }],
         ['vault', { n: 2, jets: 1, coin: [[23, 10]] }],
         ['weigh', { k: 3, jet: 1 }],
-        ['boss', { kind: 'melon', hp: 5400, coin: [[25, 5]], sign: 'Throw the monsters back.' }]
+        ['boss', { kind: 'melon', hp: 2500, coin: [[25, 5]], sign: 'Throw the monsters back.' }]
       ]
     },
     {
@@ -647,7 +647,7 @@
         ['laser', { n: 3, pit: 1, coin: [[27, 17]], sign: 'Keep it alive. You need it at the end.' }],
         ['hop', { n: 6, ys: [19, 18.4], coin: [[28, 13]] }],
         ['fan', { n: 2 }],
-        ['boss', { kind: 'fish', hp: 5800, coin: [[25, 5]] }]
+        ['boss', { kind: 'fish', hp: 2500, coin: [[25, 5]] }]
       ]
     },
     {
@@ -694,7 +694,7 @@
         ['rail', { gap: 34, y: 12, y1: 8, sp: 1.7, pillars: [[10, 17], [18, 15], [25, 14]], coin: [[30, 10]] }],
         ['weigh', { k: 3, jet: 1 }],
         ['vault', { n: 2, jets: 1, coin: [[23, 10]] }],
-        ['boss', { kind: 'scorp', hp: 6000, coin: [[25, 5]] }]
+        ['boss', { kind: 'scorp', hp: 2500, coin: [[25, 5]] }]
       ]
     },
     {
@@ -743,7 +743,7 @@
         ['portal', { gap: 16, beam: [5, 10], coin: [[28, 11]] }],
         ['den', { foes: [[3, 13], [4, 16], [3, 19], [1, 22], [3, 24]], coin: [[20, 15]] }],
         ['leap', { hooks: [[4, 12, 2], [12, 11, 1], [20, 12, 2], [28, 11, 1]] }],
-        ['boss', { kind: 'claw', hp: 6000, coin: [[25, 5]] }]
+        ['boss', { kind: 'claw', hp: 3000, coin: [[25, 5]] }]
       ]
     }
   ];
@@ -801,7 +801,6 @@
     d.g = new Uint8Array(x * ROWS);
     for (const [k, c] of d.tiles) { const [a, r] = k.split(',').map(Number); if (a >= 0 && a < x && r >= 0 && r < ROWS) d.g[r * x + a] = c; }
     minis(d, lv, one);
-    if (!one && d.boss && d.boss.type === 'fish') d.boss.hp = 4400;
     delete d.tiles;
     d.world = L.world; d.scene = L.scene; d.name = L.name; d.karak = L.twist === 'karak'; d.twist = L.twist || '';
     return (cache[key] = d);
