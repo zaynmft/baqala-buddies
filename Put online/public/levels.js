@@ -1,13 +1,13 @@
 (function (root, make) {
-  if (typeof module === 'object' && module.exports) module.exports = make();
-  else root.Levels = make();
-})(typeof self !== 'undefined' ? self : this, function () {
+  if (typeof module === 'object' && module.exports) module.exports = make(require('./puzzles.js'));
+  else root.Levels = make(root.Puz);
+})(typeof self !== 'undefined' ? self : this, function (Puz) {
   const F = 20, ROWS = 30;
 
   function builder() {
     const d = {
       tiles: new Map(), hooks: [], doors: [], plates: [], freezes: [], crumbles: [], ices: [], rails: [], cords: [], crates: [],
-      vends: [], cps: [], coins: [], waters: [], jets: [], lavas: [], signs: [], secs: [], pads: [], winds: [], portals: [], lasers: [], grp: 0, levers: [], blocks: [], frags: [], scales: [], foes: [],
+      vends: [], cps: [], coins: [], waters: [], jets: [], lavas: [], signs: [], secs: [], pads: [], winds: [], portals: [], lasers: [], grp: 0, levers: [], blocks: [], frags: [], scales: [], foes: [], puz: [],
       boss: null, exit: null, W: 0
     };
     const set = (x, y, c) => d.tiles.set(x + ',' + y, c);
@@ -320,10 +320,18 @@
       b.hook(A + 9, 13); b.hook(A + 20, 13); b.add('vends', { x: A + 5, y: F });
       const c = [[4, 10], [25, 10], [2, 9], [27, 9], [7, 8], [22, 8]].map(q => b.add('cords', { x: A + q[0], y: q[1] }));
       b.d.boss = { type: o.kind || (o.surge ? 'gold' : 'ice'), x0: A, x1: A + 30, cp: b.d.cps.length - 1, flood: 17, rack: A + 1, hp: o.hp, phases: [[c[0], c[1]], [c[2], c[3]], [c[4], c[5]]] };
+      if (o.puz) { const it = [[3, 12], [11, 16], [18, 16], [26, 12]].map((q, i) => ({ x: A + q[0], y: q[1], id: i })), R = Puz.ROOM[4], cp = b.d.cps.length - 1; b.add('puz', o.puz === 'mirror' ? { t: 'mirror', cp, boss: 1, em: R.em.map(q => ({ x: A + q[0], y: q[1], dx: q[2], dy: q[3] })), mi: R.mi.map(q => ({ x: A + q[0], y: q[1], s: q[2], pl: null })), tg: R.tg.map(q => ({ x: A + q[0], y: q[1] })) } : { t: 'order', cp, boss: 1, own: o.puz === 'memo' ? 1 : 0, items: it, seqs: o.seqs, look: { x: A + 15, y: F }, tm: 0 }); }
       b.ground(A + 30, 6); b.fill(A + 30, 0, 1, 16);
       b.add('doors', { x: A + 30, y: 16, w: 1, h: 4, src: [], boss: true });
       return w;
     }
+  };
+
+  Object.assign(SEC, Puz.SEC);
+  SEC.mix = (b, x, o, one) => {
+    let q = x; b.parts = [];
+    for (const [type, v] of o.parts) { b.sx = q; const w = SEC[type](b, q, v, one); b.parts.push({ type, o: v, x: q, w }); q += w; }
+    return q - x;
   };
 
   const ONE = {
@@ -579,7 +587,7 @@
     {
       name: 'Creekside Cable Car', place: 'Creek Park, Umm Hurair', ar: 'حديقة الخور', era: 'since 2000', twist: 'chaos', world: 2, scene: 'cable', par: [270, 10, 60],
       secs: [
-        ['rail', { gap: 30, y: 12, y1: 8, sp: 1.4, pillars: [[10, 17], [18, 15]], coin: [[26, 10]] }],
+        ['rail', { gap: 30, y: 12, y1: 8, sp: 1.4, pillars: [[10, 17], [18, 15]], coin: [[22, 10]] }],
         ['laser', { n: 2, coin: [[18, 17]], sign: 'Anything solid blocks a laser. Even something that bites.' }],
         ['portal', { gap: 13, sign: 'The faster you go in, the faster you come out.' }],
         ['den', { foes: [[3, 14], [0, 18], [3, 23]], coin: [[20, 15]], sign: 'Spikes keep you off, unless somebody is holding it.' }]
@@ -604,152 +612,192 @@
       ]
     },
     {
-      name: 'Abra Cadabra', place: 'Abra station, Dubai Creek', ar: 'خور دبي', era: 'then and now', twist: 'chaos', world: 3, scene: 'creek', par: [280, 10, 60],
+      name: 'Abra Cadabra', place: 'Abra station, Dubai Creek', ar: 'خور دبي', era: 'then and now', twist: 'chaos', world: 3, scene: 'creek', par: [330, 12, 60],
       secs: [
-        ['run', { n: 6, coin: [[23, 15]], sign: 'Those planks will not hold you for long.' }],
-        ['laser', { n: 2, k: 3 }],
-        ['crate', { gap: 10, coin: [[16, 9]] }],
-        ['hop', { n: 5, hang: [[10, 9], [20, 9]], coin: [[24, 14]] }]
+        ['boat', { cargo: [-1, 0.8], every: 190, gap: 30, coin: [[24, 15]], sign: 'Too many people on one side and it rolls over.' }],
+        ['invis', { ys: [19, 18, 19, 18], coin: [[17, 15]] }],
+        ['run', { n: 6, coin: [[23, 15]] }],
+        ['boat', { cargo: [-1, 0.8, -0.5, 1], every: 150, gap: 36, coin: [[30, 15]] }],
+        ['invis', { ys: [19, 18, 17, 19, 18, 17], coin: [[21, 13]] }],
+        ['secret', { seq: [2, 0, 3, 1] }],
+        ['mix', { parts: [['invis', { ys: [19, 18, 19, 18] }], ['boat', { cargo: [1, -0.8, 1], every: 130, gap: 32 }]] }]
       ]
     },
     {
-      name: 'Barbecue Beach', place: 'Al Mamzar Beach Park', ar: 'شاطئ الممزر', era: 'since 1994', twist: 'goat', world: 3, scene: 'beach', par: [290, 11, 60],
+      name: 'Barbecue Beach', place: 'Al Mamzar Beach Park', ar: 'شاطئ الممزر', era: 'since 1994', twist: 'goat', world: 3, scene: 'beach', par: [330, 13, 60],
       secs: [
-        ['fan', { n: 2, spike: 1, coin: [[10, 6]] }],
-        ['post', { coin: [[21, 4]], sign: 'The plate is locked in that box. The box has a portal.' }],
-        ['freeze', { a: 15, b: 15, hold: 22, jets: [[7, 0]] }],
-        ['den', { foes: [[1, 13], [4, 18], [1, 22]], planks: [[14, 16, 4]], coin: [[16, 13]] }],
-        ['ride', { course: [[8, 18, 'h'], [8, 12, 'm'], [8, 13, 'c']], k: 3 }]
+        ['red', { course: ['f', 'p', 'f'], g: 190, coin: [[17, 15]], sign: 'The lifeguard hates running. Freeze when he looks.' }],
+        ['ball', { course: ['f'], coin: [[15, 16]] }],
+        ['red', { course: ['f', 'p', 'd', 'u', 'f'], g: 180, coin: [[17, 15]] }],
+        ['ride', { course: [[8, 18, 'h'], [8, 12, 'm'], [8, 13, 'c']], k: 3 }],
+        ['ball', { course: ['f', 'p', 'f'], coin: [[20, 15]] }],
+        ['secret', { seq: [1, 3, 0, 2] }],
+        ['mix', { parts: [['red', { course: ['p', 'u', 'p'], g: 170 }], ['ball', { course: ['f', 'p'] }]] }]
       ]
     },
     {
-      name: 'Wave Goodbye', place: 'Wild Wadi, Jumeirah', ar: 'جميرا', era: 'since 1999', twist: 'chaos', world: 3, scene: 'slides', par: [330, 12, 70],
+      name: 'Wave Goodbye', place: 'Wild Wadi, Jumeirah', ar: 'جميرا', era: 'since 1999', twist: 'chaos', world: 3, scene: 'slides', par: [360, 13, 70],
       secs: [
-        ['portal', { gap: 15, beam: [6], coin: [[28, 11]], sign: 'Somebody has to hold the laser off.' }],
-        ['shaft', { sp: 0.12, coin: [[18, 14]] }],
-        ['vault', { n: 2, jets: 1 }],
-        ['rail', { gap: 32, y: 10, sp: 1.6, pillars: [[10, 16], [17, 15], [24, 16]], coin: [[28, 13]] }]
+        ['order', { k: 4, seqs: [[0, 2, 1], [3, 1, 0]], coin: [[26, 16]], sign: 'Only one of you can see the order. Start talking.' }],
+        ['tied', { pil: [[3, 3, 20], [3, 3, 19], [3, 3, 20]], coin: [[20, 14]] }],
+        ['portal', { gap: 15, beam: [6], coin: [[28, 11]] }],
+        ['order', { k: 5, seqs: [[4, 0, 2], [1, 3, 0, 2], [2, 4, 1, 3]], coin: [[26, 16]] }],
+        ['tied', { pil: [[3, 2, 20], [3, 2, 19], [3, 3, 18], [3, 2, 20], [3, 2, 19]], coin: [[24, 13]] }],
+        ['secret', { seq: [3, 1, 2, 0] }],
+        ['mix', { parts: [['order', { k: 4, seqs: [[1, 3, 0, 2]] }], ['tied', { pil: [[3, 2, 19], [3, 3, 18], [3, 2, 19]] }]] }]
       ]
     },
     {
-      name: 'Catch of the Day', place: 'Fishing harbour, Umm Suqeim', ar: 'أم سقيم', era: 'early 2000s', twist: 'karak', world: 3, scene: 'harbour', par: [330, 12, 70],
+      name: 'Catch of the Day', place: 'Fishing harbour, Umm Suqeim', ar: 'أم سقيم', era: 'early 2000s', twist: 'karak', world: 3, scene: 'harbour', par: [360, 13, 70],
       secs: [
-        ['scale', { jet: 1, coin: [[12, 13]] }],
-        ['flip', { n: 7, coin: [[25, 14]] }],
-        ['weigh', { k: 3, jet: 1 }],
+        ['mag', { bars: [1, -1], coin: [[12, 17]], sign: 'Your button flips somebody else. Opposites stick.' }],
+        ['wire', { coin: [[14, 16]] }],
+        ['mag', { bars: [1, -1, 1], coin: [[20, 17]] }],
         ['glide', { top: 7, gap: 18, jets: [[6, 6, 0], [12, 6, 50]], coin: [[24, 9]] }],
-        ['run', { n: 7, up: 1 }]
+        ['wire', { hold: 110, coin: [[14, 16]] }],
+        ['secret', { seq: [0, 3, 1, 2] }],
+        ['mix', { parts: [['wire', { hold: 60 }], ['mag', { bars: [-1, 1, -1, 1] }]] }]
       ]
     },
     {
-      name: 'Hammour Time', place: 'The big mall aquarium, Downtown', ar: 'وسط المدينة', era: 'now', world: 3, scene: 'aquarium', par: [380, 13, 80],
+      name: 'Hammour Time', place: 'The big mall aquarium, Downtown', ar: 'وسط المدينة', era: 'now', world: 3, scene: 'aquarium', par: [470, 15, 80],
       secs: [
-        ['laser', { n: 3, pit: 1, coin: [[27, 17]], sign: 'Keep it alive. You need it at the end.' }],
+        ['dark', { course: ['s', 'p', 'l', 'u'], coin: [[14, 16]], sign: 'Stay near the lantern. Something is hungry.' }],
+        ['order', { k: 4, seqs: [[2, 0, 3], [1, 3, 2, 0]], coin: [[26, 16]] }],
         ['hop', { n: 6, ys: [19, 18.4], coin: [[28, 13]] }],
-        ['fan', { n: 2 }],
-        ['boss', { kind: 'fish', hp: 1900, coin: [[25, 5]] }]
+        ['dark', { course: ['s', 'p', 'l', 'd', 'h', 'l', 'u'], coin: [[22, 15]] }],
+        ['order', { k: 5, tm: 420, seqs: [[3, 1, 4, 0], [2, 4, 0, 3, 1]], coin: [[26, 16]] }],
+        ['secret', { seq: [2, 3, 1, 0] }],
+        ['mix', { parts: [['dark', { course: ['p', 's', 'l'] }], ['order', { k: 4, seqs: [[0, 3, 1, 2]] }]] }],
+        ['boss', { kind: 'fish', hp: 1900, puz: 'order', seqs: [[0, 3, 1], [2, 0, 3]], coin: [[25, 5]] }]
       ]
     },
     {
-      name: 'Wind Tower Trouble', place: 'Al Fahidi old quarter, Bur Dubai', ar: 'الفهيدي', era: 'then and now', twist: 'chaos', world: 4, scene: 'towers', par: [320, 12, 64],
+      name: 'Wind Tower Trouble', place: 'Al Fahidi old quarter, Bur Dubai', ar: 'الفهيدي', era: 'then and now', twist: 'chaos', world: 4, scene: 'towers', par: [370, 13, 64],
       secs: [
+        ['worlds', { n: 3, coin: [[17, 15]], sign: 'Day bridges, night bridges. Somebody has to pull the rope.' }],
+        ['mirror', { v: 0, coin: [[27, 16]] }],
+        ['worlds', { n: 5, ys: [19, 18, 17], coin: [[21, 14]] }],
         ['fan', { n: 3, spike: 1, coin: [[10, 6]] }],
-        ['vault', { n: 3, coin: [[34, 10]] }],
-        ['cord', { jets: 1 }],
-        ['post', { jet: 1, coin: [[21, 4]] }]
+        ['mirror', { v: 1, coin: [[27, 16]] }],
+        ['secret', { seq: [1, 0, 2, 3] }],
+        ['mix', { parts: [['worlds', { n: 4, ys: [18, 19] }], ['mirror', { v: 2 }]] }]
       ]
     },
     {
-      name: 'Goat Mountain', place: 'Hatta, Hajar Mountains', ar: 'حتا', era: 'then and now', twist: 'goat', world: 4, scene: 'hatta', par: [340, 13, 76],
+      name: 'Goat Mountain', place: 'Hatta, Hajar Mountains', ar: 'حتا', era: 'then and now', twist: 'goat', world: 4, scene: 'hatta', par: [380, 14, 76],
       secs: [
-        ['ride', { course: [[8, 14, 'c'], [8, 10], [8, 18, 'h'], [8, 13, 'c'], [8, 10]], sign: 'Your cousins live here. Hold on tight.' }],
-        ['lure', { spiky: 1, coin: [[21, 13]] }],
-        ['shaft', { sp: 0.13 }],
-        ['leap', { hooks: [[4, 12, 0], [12, 11, 2], [20, 12, 0], [28, 11, 2], [36, 12, 0]], coin: [[41, 9]] }],
-        ['den', { foes: [[4, 14], [3, 18], [4, 22]], planks: [[14, 16, 4]], coin: [[16, 13]] }]
+        ['body', { course: ['p', 'u'], coin: [[12, 15]], sign: 'One big snack. One of you walks, another one jumps.' }],
+        ['red', { course: ['f', 'p', 'f'], ice: 1, g: 190, coin: [[17, 15]] }],
+        ['body', { course: ['p', 'u', 'h', 's'], coin: [[12, 15]] }],
+        ['ride', { course: [[8, 14, 'c'], [8, 10], [8, 18, 'h'], [8, 13, 'c'], [8, 10]] }],
+        ['red', { course: ['f', 'p', 'f', 'p', 'f'], ice: 1, g: 180, coin: [[17, 15]] }],
+        ['secret', { seq: [3, 0, 2, 1] }],
+        ['mix', { parts: [['red', { course: ['f', 'p'], ice: 1, g: 180 }], ['body', { course: ['p', 's', 'p'] }]] }]
       ]
     },
     {
-      name: 'Dune Bashing', place: 'Desert camp, Al Marmoom', ar: 'المرموم', era: 'then and now', twist: 'chaos', world: 4, scene: 'camp', par: [350, 13, 76],
+      name: 'Dune Bashing', place: 'Desert camp, Al Marmoom', ar: 'المرموم', era: 'then and now', twist: 'karak', world: 4, scene: 'camp', par: [380, 14, 76],
       secs: [
-        ['run', { n: 9, up: 1, coin: [[33, 14]] }],
-        ['scale', { jet: 1 }],
-        ['laser', { n: 2, pit: 1, gates: 1, coin: [[22, 17]], sign: 'Lasers, striped walls and one monster. Plan who carries what.' }],
-        ['melt', { net: 1 }],
-        ['hop', { n: 6, hang: [[10, 9], [20, 9]], coin: [[24, 14]] }]
+        ['chase', { course: ['f', 'p', 's', 'd', 'p', 'f'], sp: 0.85, coin: [[18, 15]], sign: 'Sandstorm. Run, but nobody opens doors alone.' }],
+        ['tetra', { h: 5, pcs: ['B', 'O', 'B'], plan: [5, 3, 5], fall: 26, coin: [[22, 12]] }],
+        ['flip', { n: 7, coin: [[25, 14]] }],
+        ['chase', { course: ['f', 'p', 's', 'd', 'u', 'p', 'd', 'f'], sp: 0.92, coin: [[18, 15]] }],
+        ['tetra', { h: 7, pcs: ['B', 'O', 'B', 'O', 'B', 'O'], plan: [5, 3, 5, 3, 5, 1], fall: 22, coin: [[22, 10]] }],
+        ['secret', { seq: [2, 1, 3, 0] }],
+        ['mix', { parts: [['tetra', { h: 5, pcs: ['O', 'B', 'B'], plan: [3, 5, 5], fall: 20 }], ['chase', { course: ['p', 'u', 'd', 'p'], sp: 0.9 }]] }]
       ]
     },
     {
-      name: 'Everything Two Dirhams', place: 'Dragon Mart, International City', ar: 'سوق التنين', era: 'since 2004', twist: 'karak', world: 4, scene: 'dragon', par: [370, 14, 80],
+      name: 'Everything Two Dirhams', place: 'Dragon Mart, International City', ar: 'سوق التنين', era: 'since 2004', twist: 'chaos', world: 4, scene: 'dragon', par: [440, 14, 80],
       secs: [
-        ['flip', { n: 8, coin: [[29, 14]] }],
-        ['portal', { gap: 16, beam: [5, 10], coin: [[28, 11]] }],
+        ['memo', { k: 4, seqs: [[0, 1, 2], [3, 1, 0]], coin: [[26, 16]], sign: 'Watch the lamps. Each of you owns some of them.' }],
+        ['heist', { v: 0.75, coin: [[20, 12]] }],
         ['den', { foes: [[0, 13], [3, 16], [1, 19], [3, 22], [0, 24]] }],
-        ['split', { n: 3, jets: 2, coin: [[28, 10]] }]
+        ['memo', { k: 5, seqs: [[4, 1, 2], [0, 3, 1, 4], [2, 4, 0, 3]], coin: [[26, 16]] }],
+        ['heist', { v: 0.9, cam: [[22, 1, 420]], coin: [[20, 12]] }],
+        ['secret', { seq: [0, 2, 3, 1] }],
+        ['mix', { parts: [['memo', { k: 4, seqs: [[2, 0, 3, 1]] }], ['heist', { v: 0.85, top: 1 }]] }]
       ]
     },
     {
-      name: 'Sting Operation', place: 'The old airport terminal, Al Garhoud', ar: 'القرهود', era: 'early 2000s', world: 4, scene: 'airport', par: [400, 14, 80],
+      name: 'Sting Operation', place: 'The old airport terminal, Al Garhoud', ar: 'القرهود', era: 'early 2000s', world: 4, scene: 'airport', par: [520, 16, 80],
       secs: [
-        ['rail', { gap: 34, y: 12, y1: 8, sp: 1.7, pillars: [[10, 17], [18, 15], [25, 14]], coin: [[30, 10]] }],
+        ['echo', { coin: [[18, 13]], sign: 'Press E in the booth. Whatever you do next, your echo repeats.' }],
+        ['kitchen', { order: [0, 1], coin: [[24, 16]] }],
         ['weigh', { k: 3, jet: 1 }],
-        ['vault', { n: 2, jets: 1, coin: [[23, 10]] }],
-        ['boss', { kind: 'scorp', hp: 1900, coin: [[25, 5]] }]
+        ['echo', { spike: 1, coin: [[25, 13]] }],
+        ['memo', { k: 5, seqs: [[0, 2, 4], [3, 1, 4, 0], [2, 0, 1, 3, 4]], coin: [[26, 16]] }],
+        ['secret', { seq: [1, 2, 0, 3] }],
+        ['mix', { parts: [['kitchen', { order: [2, 0] }], ['echo', {}]] }],
+        ['boss', { kind: 'scorp', hp: 1900, puz: 'memo', seqs: [[1, 0, 2], [3, 1, 0]], coin: [[25, 5]] }]
       ]
     },
     {
-      name: 'Insert Coin', place: 'City Centre arcade, Deira', ar: 'سيتي سنتر ديرة', era: 'early 2000s', twist: 'chaos', world: 5, scene: 'arcade', par: [360, 13, 76],
+      name: 'Insert Coin', place: 'City Centre arcade, Deira', ar: 'سيتي سنتر ديرة', era: 'early 2000s', twist: 'chaos', world: 5, scene: 'arcade', par: [420, 14, 76],
       secs: [
-        ['laser', { n: 3, pit: 1, k: 3, gates: 1, coin: [[27, 17]] }],
-        ['flip', { n: 8, jets: [[7, 0], [15, 40], [23, 0]], coin: [[25, 13]] }],
+        ['tetra', { h: 5, pcs: ['B', 'O', 'B'], plan: [5, 3, 5], fall: 22, coin: [[22, 12]], sign: 'Two buttons move the blocks. Both together drop them.' }],
+        ['mag', { bars: [-1, 1, -1], coin: [[20, 17]] }],
         ['portal', { gap: 16, beam: [4, 8, 12] }],
-        ['den', { foes: [[4, 13], [1, 17], [3, 20], [4, 23]], planks: [[14, 16, 4]], coin: [[16, 13]] }]
+        ['tetra', { h: 7, pcs: ['O', 'B', 'O', 'B', 'O', 'B'], plan: [3, 5, 3, 5, 1, 5], fall: 19, coin: [[22, 10]] }],
+        ['mag', { bars: [1, -1, 1, -1, 1], coin: [[28, 17]] }],
+        ['secret', { seq: [3, 2, 0, 1] }],
+        ['mix', { parts: [['mag', { bars: [1, -1, 1] }], ['tetra', { h: 5, pcs: ['B', 'B', 'O'], plan: [5, 5, 3], fall: 18 }]] }]
       ]
     },
     {
-      name: 'Six Courts', place: 'Ibn Battuta Mall, Jebel Ali', ar: 'ابن بطوطة مول', era: 'since 2005', twist: 'karak', world: 5, scene: 'courts', par: [390, 14, 80],
+      name: 'Six Courts', place: 'Ibn Battuta Mall, Jebel Ali', ar: 'ابن بطوطة مول', era: 'since 2005', twist: 'karak', world: 5, scene: 'courts', par: [460, 15, 80],
       secs: [
-        ['scale', { jet: 1 }],
+        ['kitchen', { order: [0, 1, 2], coin: [[24, 16]], sign: 'Shawarma order. Ingredients here, grill over there.' }],
+        ['worlds', { n: 5, ys: [19, 18], coin: [[17, 15]] }],
         ['vault', { n: 3, jets: 1, coin: [[34, 10]] }],
-        ['hop', { n: 7, ys: [19, 18.4], hang: [[15, 8]], coin: [[33, 13]] }],
-        ['shaft', { sp: 0.14, coin: [[10, 14]] }],
-        ['post', { jet: 1 }]
+        ['kitchen', { order: [0, 1, 2, 1], tm: 2300, coin: [[24, 16]] }],
+        ['worlds', { n: 7, ys: [19, 18, 17, 18], coin: [[29, 14]] }],
+        ['secret', { seq: [2, 0, 1, 3] }],
+        ['mix', { parts: [['worlds', { n: 4 }], ['kitchen', { order: [1, 2, 0] }]] }]
       ]
     },
     {
-      name: 'Mind the Gap', place: 'Red Line metro, Sheikh Zayed Road', ar: 'مترو دبي', era: 'since 2009', twist: 'goat', world: 5, scene: 'metro', par: [400, 15, 84],
+      name: 'Mind the Gap', place: 'Red Line metro, Sheikh Zayed Road', ar: 'مترو دبي', era: 'since 2009', twist: 'goat', world: 5, scene: 'metro', par: [480, 16, 84],
       secs: [
-        ['rail', { gap: 36, y: 10, sp: 2, pillars: [[9, 16], [16, 15], [23, 16], [30, 15]], coin: [[32, 13]] }],
-        ['run', { n: 10, up: 1, coin: [[38, 14]] }],
-        ['fan', { n: 3, spike: 1 }],
-        ['leap', { hooks: [[4, 12, 3], [12, 11, 0], [20, 12, 3], [28, 11, 0], [36, 12, 3]], coin: [[41, 9]] }],
-        ['ride', { course: [[8, 11], [8, 16, 'j', 0], [8, 13, 'm'], [8, 16, 'j', 50], [8, 11]], k: 3, sign: 'The metro is full. The goat is not.' }]
+        ['chase', { course: ['p', 'f', 's', 'd', 'u', 'p', 'f'], sp: 0.92, coin: [[12, 15]], sign: 'Last train out. It does not wait.' }],
+        ['tied', { pil: [[3, 2, 19], [3, 2, 18], [3, 3, 19], [3, 2, 20]], coin: [[20, 14]] }],
+        ['ride', { course: [[8, 11], [8, 16, 'j', 0], [8, 13, 'm'], [8, 16, 'j', 50], [8, 11]], k: 3 }],
+        ['chase', { course: ['p', 's', 'd', 'u', 'p', 'd', 's', 'p'], sp: 0.96, coin: [[12, 15]] }],
+        ['tied', { jets: 1, pil: [[3, 2, 19], [3, 2, 18], [3, 3, 17], [3, 2, 18], [3, 2, 19]], coin: [[25, 13]] }],
+        ['secret', { seq: [1, 3, 2, 0] }],
+        ['mix', { parts: [['tied', { pil: [[3, 2, 19], [3, 3, 18]] }], ['chase', { course: ['s', 'p', 'd', 'u', 's'], sp: 0.95 }]] }]
       ]
     },
     {
-      name: 'Top of the Towers', place: 'Rooftops, Sheikh Zayed Road', ar: 'شارع الشيخ زايد', era: 'now', twist: 'chaos', world: 5, scene: 'roof', par: [440, 16, 90],
+      name: 'Top of the Towers', place: 'Rooftops, Sheikh Zayed Road', ar: 'شارع الشيخ زايد', era: 'now', twist: 'chaos', world: 5, scene: 'roof', par: [480, 16, 90],
       secs: [
+        ['wire', { hold: 140, coin: [[14, 16]], sign: 'Be the cable. Rope the socket, rope each other.' }],
+        ['dark', { course: ['p', 's', 'l', 'h', 'u'], coin: [[14, 15]] }],
         ['glide', { top: 6, gap: 20, jets: [[6, 6, 0], [12, 6, 50]], coin: [[24, 8]] }],
-        ['laser', { n: 4, pit: 1, k: 3, gates: 1, coin: [[36, 17]] }],
-        ['flip', { n: 9, jets: [[11, 0], [23, 50]] }],
-        ['vault', { n: 3, jets: 1, coin: [[12, 10]] }],
-        ['lure', { spiky: 1 }]
+        ['invis', { ys: [19, 18, 17, 18, 19, 17, 18], coin: [[21, 13]] }],
+        ['dark', { course: ['p', 'd', 's', 'h', 'l', 'u', 'p'], coin: [[14, 15]] }],
+        ['secret', { seq: [0, 1, 3, 2] }],
+        ['mix', { parts: [['invis', { ys: [18, 19, 18, 17] }], ['wire', { hold: 90 }]] }]
       ]
     },
     {
-      name: 'The Claw', place: 'The last arcade in Dubai', ar: 'آخر صالة ألعاب', era: 'after closing time', world: 5, scene: 'claw', par: [460, 16, 90],
+      name: 'The Claw', place: 'The last arcade in Dubai', ar: 'آخر صالة ألعاب', era: 'after closing time', world: 5, scene: 'claw', par: [560, 18, 90],
       secs: [
-        ['laser', { n: 3, pit: 1, gates: 1 }],
-        ['portal', { gap: 16, beam: [5, 10], coin: [[28, 11]] }],
-        ['den', { foes: [[3, 13], [4, 16], [3, 19], [1, 22], [3, 24]], coin: [[20, 15]] }],
+        ['mirror', { v: 3, coin: [[27, 16]], sign: 'Rope a mirror to turn it. Bring the light home.' }],
+        ['ball', { course: ['f', 'p', 'u', 'f'], coin: [[20, 15]] }],
         ['leap', { hooks: [[4, 12, 2], [12, 11, 1], [20, 12, 2], [28, 11, 1]] }],
-        ['boss', { kind: 'claw', hp: 2200, coin: [[25, 5]] }]
+        ['body', { course: ['p', 's', 'h', 'u'], coin: [[12, 15]] }],
+        ['heist', { v: 0.95, cam: [[22, 1, 400]], coin: [[20, 12]] }],
+        ['secret', { seq: [3, 1, 0, 2] }],
+        ['mix', { parts: [['boat', { cargo: [-1, 1, -0.6], every: 130, gap: 30 }], ['mirror', { v: 1 }]] }],
+        ['boss', { kind: 'claw', hp: 2200, puz: 'mirror', coin: [[25, 5]] }]
       ]
     }
   ];
 
   const cache = {};
-  const CALM = ['boss', 'lure', 'ride', 'portal', 'glide', 'run', 'laser', 'weigh', 'vault', 'shaft', 'cord', 'crate'];
+  const CALM = ['boss', 'lure', 'ride', 'portal', 'glide', 'run', 'laser', 'weigh', 'vault', 'shaft', 'cord', 'crate', 'mix', ...Object.keys(Puz.SEC)];
   function minis(d, lv, one) {
     const at = (x, y) => d.g[y * d.W + x], busy = new Set(), block = (x, w = 1, p = 1) => { for (let i = x - p; i < x + w + p; i++) busy.add(i); };
     for (const k of ['vends', 'jets', 'levers']) for (const q of d[k]) block(q.x, 2, 1);
@@ -787,12 +835,16 @@
     let x = 0;
     for (const [type, o] of L.secs) {
       d.cps.push({ x: x + 1, y: F });
-      const w = (one && ONE[type] || SEC[type])(b, x, o);
-      d.secs.push({ type, o, x, w });
+      b.sx = x; b.parts = null; const w = (one && ONE[type] || SEC[type])(b, x, o, one);
+      for (const v of o.over || []) d.puz.push({ cp: d.cps.length - 1, x0: x + 9, x1: x + w - 5, ...v });
+      d.secs.push({ type, o, x, w, parts: b.parts });
+      if (type === 'secret') d.secret = { x, w, seq: o.seq, i: d.secs.length - 1 };
       for (const q of o.coin || []) { const c = one && ONECOIN[type] ? ONECOIN[type](q) : q; d.coins.push({ x: x + c[0], y: c[1] }); }
       if (o.sign) d.signs.push({ x: x + 1, y: type === 'portal' || type === 'glide' ? F - 9 : F - 5, text: one && ONESIGN[type] || o.sign });
       x += w;
     }
+    if (d.coins.length > 3) { const n = d.coins.length; d.coins = [d.coins[0], d.coins[n >> 1], d.coins[n - 1]]; }
+    if (d.secret) { const c = d.secs[1] || d.secs[0]; d.signs.push({ x: c.x + 4, y: F - 8, seq: d.secret.seq, text: 'Somebody scratched four shapes into the wall.' }); }
     d.cps.push({ x: x + 1, y: F });
     b.ground(x, 12); d.exit = { x: x + 8, y: F };
     x += 12;
@@ -805,5 +857,6 @@
     return (cache[key] = d);
   }
 
-  return { F, def, LEVELS: LEVELS.map(({ secs, ...r }) => r) };
+  const add = L => { LEVELS.push(L); return LEVELS.length - 1; };
+  return { F, def, add, LEVELS: LEVELS.map(({ secs, ...r }) => r) };
 });

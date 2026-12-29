@@ -14,6 +14,7 @@ const ME = () => G.rp ? G.rp.f : G.me;
 const who = i => G.rp ? G.rp.pl[i] : G.room && G.room.players[i];
 const label = i => (G.rp ? G.rp.pl[i] : G.room.players[i] || { name: '' }).name;
 const LAST = Levels.LEVELS.length - 1;
+const secTotal = () => Object.keys(store.d.sec || {}).length, owns = o => coinTotal() >= o.need && secTotal() >= (o.sec || 0);
 const coinTotal = () => Object.values(store.d.coins).reduce((a, m) => a + [1, 2, 4].filter(b => m & b).length, 0);
 
 const G = { ws: null, id: 0, code: '', token: '', room: null, S: null, D: null, me: -1, ep: -1, pend: [], seq: 0, out: [], ping: 0, lv: 0, off: [], phase: 'home', retry: 0, emotes: {}, pings: [], clock: 0, bot: null };
@@ -224,7 +225,7 @@ const FX = {
     this.parts = []; this.drips = []; this.rings = []; this.pulse = [];
     this.A = s.P.map(() => ({ q: 1, qv: 0, rot: 0, run: 0, puff: 0, g: 1, R: 0, dead: 0, ds: 0, k: -1, vy: 0, out: 0, pop: 1, ca: -1, ch: 0, sl: 0, sv: 0, vx: 0, st: 0 }));
     this.ceil = []; for (let x = 0; x < D.W; x++) if (Sim.SOLID[D.g[x]]) this.ceil.push([x * T, T, 0]);
-    this.tiles = Art.tiles(D); this.scene = this.scene && this.sn === D.scene ? this.scene : Art.scene(D); this.sn = D.scene;
+    this.tiles = Art.tiles(D); Fx.reset(); PuzDraw.reset(s, D); this.pz = null; this.scene = this.scene && this.sn === D.scene ? this.scene : Art.scene(D); this.sn = D.scene;
     Power.reset(s); this.yell = null; this.beat = -1; this.sky = Art.skyline(D.world); this.prev = null; this.F = s.E.map(() => ({})); this.trail = [];
     const p = s.P[ME()] || s.P[0]; view.x = p.x - view.w / 2; view.y = p.y - view.h * 0.6;
   },
@@ -243,7 +244,7 @@ const FX = {
   says: [], say(x, y, t) { this.says.push({ x, y, t, l: 46 }); }, clock3() { return G.clock % 3 === 0; },
 
   watch(s, D) {
-    Power.watch(s);
+    Power.watch(s); this.fx(s, D); if (this.pz) { const v = PuzDraw.watch(s, D, this.pz); this.pz = { ...v, sec: s.sec, tm: s.tm, mid: s.mid, bo: s.bo ? { sd: s.bo.sd, tink: s.bo.tink } : null }; } else this.pz = { ...PuzDraw.watch(s, D, null), sec: s.sec, tm: s.tm, mid: s.mid, bo: s.bo ? { sd: s.bo.sd } : null };
     const pv = this.prev, W = Art.WORLDS[D.world];
     s.P.forEach((p, i) => {
       const a = this.A[i], S = Art.SNACKS[p.k], x = Sim.cx(p), y = p.y + p.h, mine = i === ME();
@@ -309,6 +310,32 @@ const FX = {
       if (s.win && !pv.win) Sound.play('win');
     }
     this.prev = { bell: s.K.slice(), wait: s.P.map(p => p.wait), over: s.over, coins: s.coins.slice(), cp: s.cp, D: s.D.slice(), I: s.I.slice(), X: s.X.slice(), Q: s.Q.slice(), T: s.T, E: s.E.map(e => ({ dead: e.dead, hb: e.hb, thr: e.thr, ch: e.ch, st: e.st, rd: e.rd, g: e.g })), bp: s.P.map(p => p.bp), ck: s.ck ? { ...s.ck } : null, cz: s.cz ? { e: s.cz.e.slice(), t: s.cz.t, ring: s.cz.ring, pr: s.cz.pr.map(q => [q.x, q.y]) } : null, tp: s.P.map(p => p.tp), pk: s.P.map(p => p.st.prank), bo: s.bo ? { ...s.bo, pr: s.bo.pr.length, sh: s.bo.sh.map(q => ({ ...q })), K: s.K.slice(), ph: s.bo.ph, php: s.P.map(p => p.hp), pwc: s.P.map(p => p.wc), pwp: s.P.map(p => p.wp) } : null, win: s.win };
+  },
+  fx(s, D) {
+    const o = this.fo || (this.fo = {}); if (o.ep !== s.ep || o.D !== D) { this.fo = { ep: s.ep, D, p: s.P.map(p => ({ aq: p.aq, g: p.g, vy: 0, dead: p.dead, am: 0, R: 0, tp: 0 })), cp: s.cp, c: s.coins.slice(), I: s.I.slice(), E: s.E.map(e => e.dead), W: 0, b: s.bo ? { a: '', at: 0, st: s.bo.st, t: 0, down: 0, bang: 0 } : null }; return; }
+    s.P.forEach((p, i) => {
+      const a = o.p[i], x = Sim.cx(p), y = p.y + p.h; if (!a || p.md >= 0) return;
+      if (p.aq !== a.aq && !p.dead && s.t - p.aq < 12) {
+        if (p.an === 3) Fx.play('dash', x - p.f * 10, y, { f: p.f }); if (p.an === 5) Fx.play('fist', x + p.f * 24, y - 12, { s: 0.7, f: p.f }); if (p.an === 7) Fx.play('flurry', x + p.f * 26, y - 16, { s: 1, f: p.f, v: 1.5 });
+        if (p.an === 10) Fx.play('shock', x, y, { s: 0.8 }); if (p.an === 11) { Fx.play('meteor', x, y, { s: 1.5, v: 1.7 }); Fx.play('shock', x, y, { s: 2, d: 6 }); } if (p.an === 12) Fx.play('steam', x, y, { s: 0.9 });
+        if (p.an === 14) Fx.play('flash', x, y - 12, { s: 1.3 }); if (p.an === 15) for (let k = 0; k < 3; k++) Fx.play('fist', x + p.f * (50 + k * 46), y - 14, { s: 1.5 + k * 0.5, f: p.f, d: k * 4 }); if (p.an === 16) Fx.play('shatter', x, y - 12, { s: 1.4, v: 1.8 });
+      }
+      if (p.k === 0 && a.am > 0 && !(p.am > 0) && p.len) Fx.play('big', x + p.ux * p.len, y - 13 + p.uy * p.len + 16, { s: 1.3, v: 1.9 });
+      if (p.g && !a.g && a.vy > 3.4) Fx.play('land', x, y, { s: Math.min(1, a.vy / 7) });
+      if (!p.dead && a.dead) Fx.play('spawn', x, y, { s: 0.9 }); if (p.dead && !a.dead) { if (p.why === 'water') Fx.play('splash', x, y - 6, { s: 1.1 }); else Fx.play('poof', x, y - 4, { s: 1 }); }
+      if (p.R.m === 2 && a.R !== 2) { const q = Sim.anchor(s, D, p.R); Fx.play('snap', q.x, q.y, { s: 0.7 }); }
+      if (p.tp === 13 && a.tp !== 13) Fx.play('portal', x, y, { s: 0.7, v: 2.4 });
+      a.aq = p.aq; a.g = p.g; a.vy = p.vy; a.dead = p.dead; a.am = p.am; a.R = p.R.m; a.tp = p.tp;
+    });
+    if (s.cp > o.cp) { const c = D.cps[s.cp]; Fx.play('flag', c.x * T + 12, c.y * T, { s: 1.1 }); } o.cp = s.cp;
+    s.coins.forEach((c, i) => { if (c && !o.c[i]) Fx.play('coin', D.coins[i].x * T + 8, D.coins[i].y * T + 14); o.c[i] = c; });
+    s.I.forEach((v, i) => { if (v && !o.I[i]) { const q = D.ices[i]; Fx.play(q.crack ? 'slam' : 'shatter', (q.x + q.w / 2) * T, (q.y + q.h) * T, { s: 1, v: 1.8 }); } o.I[i] = v; });
+    s.E.forEach((e, i) => { if (e.dead && !o.E[i]) { if (e.how === 'power') Fx.play('small', Sim.cx(e), e.y + e.h - 4, { s: 0.9 }); else if (e.how !== 'water') Fx.play('poof', Sim.cx(e), e.y + e.h, { s: 0.7 }); } o.E[i] = e.dead; });
+    const b = s.bo, v = o.b; if (b && v) {
+      const fy = 20 * T; if (b.st === 3) { if (b.a === 'slam' && b.at >= 84 && v.at < 84 && v.a === 'slam') { Fx.play('slam', b.x, fy, { s: 1.8, v: 1.6 }); Fx.play('shock', b.x, fy, { s: 1.8 }); } if (b.bang !== v.bang && b.bang > 0) Fx.play('slam', b.x, fy, { s: 1.6, v: 1.6 }); if (b.down && !v.down) Fx.play('slam', b.x, fy, { s: 1.8, v: 1.5 }); }
+      if (b.st === 4) { if (v.t < 176 && b.t >= 176) Fx.play('implode', b.x, b.y, { s: 1.8, v: 4 }); if (v.t < 200 && b.t >= 200) for (let k = 0; k < 5; k++) Fx.play('big', b.x - 70 + k * 35, b.y + 40 - (k % 2) * 50, { s: 1.5, d: k * 5, v: 1.6 }); }
+      o.b = { a: b.a, at: b.at, st: b.st, t: b.t, down: b.down, bang: b.bang };
+    }
   },
   chaos(s, D, pv) {
     const c = s.cz, o = pv.cz; if (!o) return; const n = Sim.chaosAt(c, D, s.n === 1), hit = v => o.t < v && c.t >= v;
@@ -377,6 +404,7 @@ const FX = {
     if (v.sh.length) for (const q of v.sh) if (!b.sh.some(r => r.o === q.o && r.w === q.w && Math.abs(r.x - q.x) + Math.abs(r.y - q.y) < 26)) { const W = Sim.WEAPONS[q.w]; if (W.blast && q.l < W.life - 3) { this.burst(q.x, q.y, 18, ['#ffe27a', '#ff7a1f', '#fff'], 3); this.ring(q.x, q.y, '#ffe27a', W.blast); Sound.play('smallboom'); } else if (!W.melee) this.burst(q.x, q.y, 3, SHOT[W.id] || ['#fff'], 1.2); }
   },
   tick(s, D) {
+    Fx.tick();
     for (const q of this.parts) { q.x += q.vx; q.y += q.vy; q.vy += q.g; q.l--; }
     this.parts = this.parts.filter(q => q.l > 0);
     for (const q of this.drips) { q.l--; if (q.s) { q.s++; continue; } const y0 = q.y; q.vy = Math.min(6, q.vy + 0.17); q.x += q.vx; q.y += q.vy; const X = Math.floor(q.x / T); if (q.vy > 0 && Sim.SOLID[Sim.tile(D, X, Math.floor(q.y / T))]) { const Y = Math.floor(q.y / T) * T; if (y0 <= Y + 0.01) { q.y = Y; q.s = 1; q.l = 55; } else q.l = 0; } else if (Sim.SOLID[Sim.tile(D, X, Math.floor(q.y / T))]) q.vx = 0; }
@@ -548,7 +576,7 @@ function board(D, i, q) {
     const x = c.getContext('2d'); x.scale(k, k); x.fillStyle = INK; x.fillRect(0, 0, c.w, c.h); x.fillStyle = '#fff4dc'; x.fillRect(1, 1, c.w - 2, c.h - 2); x.fillStyle = Art.WORLDS[D.world].trim; x.fillRect(1, 1, c.w - 2, 2);
     x.fillStyle = INK; x.font = '400 12px "Jersey 10",monospace'; x.textAlign = 'center'; x.textBaseline = 'middle'; lines.forEach((l, j) => x.fillText(l, c.w / 2, 10 + j * 10)); boards[id] = c;
   }
-  const X = q.x * T, Y = (q.y - 0.5) * T - c.h; for (let y = Math.min(-40, Math.floor(view.y / 6) * 6); y < Y; y += 6) { R(X + 16, y, 2, 4, INK); R(X + 100, y, 2, 4, INK); R(X + 17, y + 3, 1, 3, '#b9c9d6'); R(X + 101, y + 3, 1, 3, '#b9c9d6'); } g.drawImage(c, X, Y, c.w, c.h);
+  const X = q.x * T, Y = (q.y - 0.5) * T - c.h; for (let y = Math.min(-40, Math.floor(view.y / 6) * 6); y < Y; y += 6) { R(X + 16, y, 2, 4, INK); R(X + 100, y, 2, 4, INK); R(X + 17, y + 3, 1, 3, '#b9c9d6'); R(X + 101, y + 3, 1, 3, '#b9c9d6'); } g.drawImage(c, X, Y, c.w, c.h); if (q.seq) PuzDraw.poster(q, X, Y + c.h + 26);
 }
 
 function liquid(x, w, y, W, t, hot) {
@@ -559,7 +587,7 @@ function liquid(x, w, y, W, t, hot) {
 }
 
 function rope(s, D, i, pos) {
-  const p = s.P[i], r = p.R, a = FX.A[i]; if (!r.m || p.dead) return;
+  const p = s.P[i], r = p.R, a = FX.A[i]; if (!r.m || p.dead || p.md >= 0) return;
   const S = Art.SNACKS[p.k], st = who(i) ? who(i).look.rope : 0, t = G.clock;
   const x0 = pos[i][0], y0 = pos[i][1] - p.h + 11;
   let x1 = r.x, y1 = r.y;
@@ -646,7 +674,7 @@ function draw() {
   let f = s.P[ME()]; if (!f || (f.out || f.wait) && !G.rp) f = s.P.find(p => !p.out && !p.dead) || f || s.P[0];
   const fi = s.P.indexOf(f), fo = G.off[fi] || [0, 0];
   if (!f.dead) {
-    let tx2 = Sim.cx(f) + fo[0] + f.f * (G.rp ? 4 : 22) + f.vx * 8 - view.w / 2, ty = f.y + f.h - 26 + fo[1] - view.h * 0.64;
+    let tx2 = Sim.cx(f) + fo[0] + f.f * (G.rp ? 4 : 22) + f.vx * 8 + PuzDraw.pan(s, D) - view.w / 2, ty = f.y + f.h - 26 + fo[1] - view.h * 0.64;
     ty = Math.max(ty, Math.min(362 - view.h, f.y + fo[1] - 62));
     const ar = D.boss && s.bo.st === 3 && f.x > D.boss.x0 * T - 10; if (ar) { const mid = (D.boss.x0 + 15) * T - view.w / 2; tx2 = view.w >= 480 ? mid : mid * 0.5 + (f.x - view.w / 2) * 0.5; ty = view.h > 422 ? 181 - view.h / 2 : 392 - view.h; }
     view.x += (tx2 - view.x) * 0.09; view.y += (ty - view.y) * 0.1;
@@ -663,7 +691,7 @@ function draw() {
   D.lavas.forEach((l, i) => { if (s.V[i].y < 20 * T + 40) liquid(l.x0 * T, (l.x1 - l.x0) * T, s.V[i].y, D.world === 0 ? Art.WORLDS[1] : W, t, 1); });
   if (view.y < 0) for (const q of FX.ceil) R(q[0], view.y, q[1], -view.y + 1, q[2] ? INK : W.rock2); if (view.y + view.h > 480) R(view.x, 480, view.w, view.y + view.h - 480, W.rock2);
   const tx0 = Math.max(0, Math.floor(view.x)), tw = Math.min(Math.ceil(view.w) + 2, FX.tiles.width - tx0); g.drawImage(FX.tiles, tx0, 0, tw, 480, tx0, 0, tw, 480);
-  things(s, D);
+  things(s, D); const pos0 = s.P.map((p, i) => [p.x + G.off[i][0] + p.w / 2, p.y + G.off[i][1] + p.h]); PuzDraw.world(s, D, t, pos0); PuzDraw.ghosts(s, D, t);
   for (const r of FX.pulse) { const k = Math.sin(r.t / 16 * Math.PI) * 4; g.globalAlpha = 1 - r.t / 16; R(r.x - 8 - k, r.y - 8 - k, 16 + k * 2, 2, r.c); R(r.x - 8 - k, r.y + 6 + k, 16 + k * 2, 2, r.c); R(r.x - 8 - k, r.y - 8 - k, 2, 16 + k * 2, r.c); R(r.x + 6 + k, r.y - 8 - k, 2, 16 + k * 2, r.c); g.globalAlpha = 1; }
   const me = s.P[ME()];
   if (me && !me.dead && !me.out && me.R.m !== 2 && G.aimAt) { const c = Art.SNACKS[me.k].rope, z = (G.aimAt.p ? 18 : G.aimAt.e ? 14 : 10) + Math.sin(t * 0.18) * 1.5, q = G.aimAt; for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { R(q1(q.x + a * z) - (a > 0 ? 4 : 0), q1(q.y + b * z) - 1, 4, 2, c); R(q1(q.x + a * z) - 1, q1(q.y + b * z) - (b > 0 ? 4 : 0), 2, 4, c); } }
@@ -677,7 +705,7 @@ function draw() {
   if (s.cz && s.cz.e.includes('tied')) for (let i = 1; i < s.P.length; i++) if (s.cz.tl & (1 << i)) { const a = pos[i - 1], b = pos[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]), sag = Math.min(s.P[i].g || s.P[i - 1].g ? 8 : 24, Math.max(0, 104 - L) * 0.25); for (let k = 0; k <= 26; k++) { const u = k / 26, X = a[0] + (b[0] - a[0]) * u, Y = a[1] - 11 + (b[1] - a[1]) * u + sag * 4 * u * (1 - u); R(q1(X) - 2, q1(Y) - 2, 5, 5, INK); R(q1(X) - 1, q1(Y) - 1, 3, 3, k % 2 ? '#ffd23f' : '#e23d3d'); } }
   Power.behind(s, t, pos); s.P.forEach((p, i) => rope(s, D, i, pos));
   s.P.forEach((p, i) => {
-    if (p.dead || p.out) return; const a = FX.A[i], S = Art.SNACKS[p.k], x = q1(pos[i][0]), y = q1(pos[i][1]);
+    if (p.dead || p.out || p.md >= 0) return; const a = FX.A[i], S = Art.SNACKS[p.k], x = q1(pos[i][0]), y = q1(pos[i][1]);
     if (p.ds) for (let k = 1; k < 4; k++) { g.globalAlpha = 0.28 - k * 0.07; Art.character(g, { k: p.k, skin: skinOf(i), x: x - p.f * k * 12, y, f: p.f, rot: a.rot }); } g.globalAlpha = p.inv > 0 && !p.am && !p.sm && (t >> 2) % 2 ? 0.55 : 1;
     const held = s.P.some(q => q.R.m === 2 && q.R.k === 3 && q.R.i === i && !q.g);
     const mood = s.win ? 'happy' : p.sm || p.am || p.cg > 12 && p.k !== 3 ? 'effort' : p.by >= 0 ? 'scared' : p.ca >= 0 || (held && p.g) || (p.R.m === 2 && s.inp[i] && s.inp[i][0] & B.UP) ? 'effort' : !p.g && p.vy > 5 && p.R.m !== 2 ? 'scared' : p.R.m === 2 && !p.g || p.pf || p.ds ? 'happy' : G.emotes[who(i)?.id] ? 'happy' : 'normal';
@@ -695,18 +723,19 @@ function draw() {
   for (const q of FX.parts) { g.globalAlpha = Math.min(1, q.l / 10); R(q1(q.x), q1(q.y), q.w || q.z, q.w ? 2 : q.z, q.c); } g.globalAlpha = 1;
   for (const q of FX.says) { g.font = `400 ${Math.round(14 * Math.min(1, (50 - q.l) / 5))}px Bungee,monospace`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = INK; g.globalAlpha = Math.min(1, q.l / 10); g.strokeText(q.t, q.x, q.y); g.fillStyle = '#ffd23f'; g.fillText(q.t, q.x, q.y); g.globalAlpha = 1; }
   for (const r of FX.rings) { const k = 1 - Math.pow(1 - r.t / 18, 3), rad = r.r * k; g.globalAlpha = 1 - r.t / 18; for (let a = 0; a < 20; a++) R(q1(r.x + Math.cos(a * 0.314) * rad) - 1, q1(r.y + Math.sin(a * 0.314) * rad) - 1, 2, 2, r.c); } g.globalAlpha = 1;
+  Fx.draw(g, view); PuzDraw.over(s, D, t, pos);
   const far = view.s < view.base ? Math.min(3, view.base / view.s) : 1;
   if (far > 1.4) s.P.forEach((p, i) => { if (p.dead || p.out) return; const X = pos[i][0], Y = pos[i][1] - 34 - Math.sin(t * 0.12) * 2, z = 5 * far; for (let k = 0; k < z; k++) R(X - (z - k) - 1, Y - z + k - 1, (z - k) * 2 + 2, 2, INK); for (let k = 0; k < z - 1; k++) R(X - (z - k) + 1, Y - z + k, (z - k) * 2 - 2, 1, i === ME() ? '#ffd23f' : Art.SNACKS[p.k].light); });
   g.font = `400 ${Math.round(10 * far)}px "Jersey 10",monospace`; g.textAlign = 'center'; g.textBaseline = 'middle';
-  s.P.forEach((p, i) => { const r = who(i); if (!r || p.dead) return; const x = q1(pos[i][0]), y = q1(pos[i][1]) - (p.h - 26) - (s.bo && s.bo.st === 3 ? 8 : 0) - (s.P.some((q, j) => j < i && !q.out && !q.dead && Math.abs(pos[j][0] - pos[i][0]) < 30 && Math.abs(pos[j][1] - pos[i][1]) < 8) ? 9 : 0); if (!p.out && (i !== ME() || G.rp)) { g.fillStyle = INK; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) g.fillText(label(i), x + a, y - (far > 1.4 ? 34 + 10 * far : 36) + b); g.fillStyle = '#fff'; g.fillText(label(i), x, y - (far > 1.4 ? 34 + 10 * far : 36)); } const em = G.emotes[r.id]; if (em) bubble(x, y - 50 - Math.sin(Math.min(1, (130 - em.t) / 10) * 1.57) * 4, EMOTES[em.e], Art.SNACKS[p.k].light); });
+  s.P.forEach((p, i) => { const r = who(i); if (!r || p.dead || p.md >= 0) return; const x = q1(pos[i][0]), y = q1(pos[i][1]) - (p.h - 26) - (s.bo && s.bo.st === 3 ? 8 : 0) - (s.P.some((q, j) => j < i && !q.out && !q.dead && Math.abs(pos[j][0] - pos[i][0]) < 30 && Math.abs(pos[j][1] - pos[i][1]) < 8) ? 9 : 0); if (!p.out && (i !== ME() || G.rp)) { g.fillStyle = INK; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) g.fillText(label(i), x + a, y - (far > 1.4 ? 34 + 10 * far : 36) + b); g.fillStyle = '#fff'; g.fillText(label(i), x, y - (far > 1.4 ? 34 + 10 * far : 36)); } const em = G.emotes[r.id]; if (em) bubble(x, y - 50 - Math.sin(Math.min(1, (130 - em.t) / 10) * 1.57) * 4, EMOTES[em.e], Art.SNACKS[p.k].light); });
   for (const q of G.pings) { const r = G.room.players.findIndex(p => p.id === q.id), c = r >= 0 && s.P[r] ? Art.SNACKS[s.P[r].k].rope : '#fff', z = (200 - q.t) % 40; g.globalAlpha = Math.min(1, q.t / 20); R(q.x - 1, q.y - 14, 3, 10, INK); R(q.x - 5, q.y - 22 + Math.sin(t * 0.2) * 2, 11, 11, INK); R(q.x - 4, q.y - 21 + Math.sin(t * 0.2) * 2, 9, 9, c); R(q.x - 2, q.y, 5, 3, c); g.globalAlpha *= 1 - z / 40; for (let a = 0; a < 16; a++) R(q.x + Math.cos(a * 0.393) * z * 0.6, q.y + Math.sin(a * 0.393) * z * 0.6, 2, 2, c); g.globalAlpha = 1; }
   g.setTransform(view.s, 0, 0, view.s, 0, 0);
   const edge = (x, y, c, k, i) => { if (cine) return; const X = x - view.x, Y = y - view.y; if (X > -6 && X < view.w + 6 && Y > -6 && Y < view.h + 6) return; const ex = Math.max(18, Math.min(view.w - 18, X)), ey = Math.max(38, Math.min(view.h - 19, Y)); R(ex - 15, ey - 16, 30, 32, INK); R(ex - 14, ey - 15, 28, 30, c); if (k >= 0) Art.character(g, { k, skin: skinOf(i), x: ex, y: ey + 14, t }); };
   s.P.forEach((p, i) => { if (i !== ME() && !p.dead && !p.out) edge(pos[i][0], pos[i][1] - 14, Art.SNACKS[p.k].light, p.k, i); });
   if (Power.st.hit && !Power.st.hit.shot && Power.frames()) { view.x = cx; view.y = cy; return; }
-  if (s.cz && !s.win) chaosHud(s, D, t, pos); Power.hud(s, t); if (s.n > 1 && !G.rp && !cine) livesHud(s, t);
+  if (s.cz && !s.win) chaosHud(s, D, t, pos); Power.hud(s, t); duoHud(s, t); if (s.n > 1 && !G.rp && !cine) livesHud(s, t);
   if (G.hint && !G.rp) { if (--G.hint.t <= 0) G.hint = null; else bubble(view.w / 2, view.h - 48, G.hint.s, '#ffd98a'); }
-  if (s.bo) { bossHud(s, D, t, cine); if (!G.rp && s.bo.st > 1 && s.bo.st < 5) yellDraw(s.bo, t, cine); }
+  if (s.bo) { bossHud(s, D, t, cine); if (!G.rp && !s.tm && s.bo.st > 1 && s.bo.st < 5) yellDraw(s.bo, t, cine); }
   if (locked() && !cine) { const X = q1(mouse.x * view.dpr / view.s), Y = q1(mouse.y * view.dpr / view.s), c = me ? Art.SNACKS[me.k].rope : '#fff', k = Math.max(1, 3 / view.s); for (const [a, b, w, h] of [[-6, -1, 4, 2], [2, -1, 4, 2], [-1, -6, 2, 4], [-1, 2, 2, 4]]) { R(X + (a - 1) * k, Y + (b - 1) * k, (w + 2) * k, (h + 2) * k, INK); R(X + a * k, Y + b * k, w * k, h * k, G.aimAt ? '#ffd23f' : c); } }
   const ir = s.win ? Math.max(0, 1 - (s.win - 60) / 45) : FX.iris;
   if (ir < 1) { const c = f ? [Sim.cx(f) - view.x, f.y - view.y + 13] : [view.w / 2, view.h / 2], rad = Math.hypot(view.w, view.h) * ir * ir, st = 8; g.fillStyle = INK; for (let y = 0; y < view.h; y += st) { const d = y + 4 - c[1], w = Math.abs(d) < rad ? Math.floor(Math.sqrt(rad * rad - d * d) / st) * st : -1; if (w < 0) g.fillRect(0, y, view.w, st); else { if (c[0] - w > 0) g.fillRect(0, y, c[0] - w, st); if (c[0] + w < view.w) g.fillRect(c[0] + w, y, view.w, st); } } }
@@ -714,13 +743,17 @@ function draw() {
   view.x = cx; view.y = cy;
 }
 const loud = (txt, x, y, sz, c, rot = 0) => { g.save(); g.translate(x, y); if (rot) g.rotate(rot); g.font = `400 ${sz}px Bungee,monospace`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = sz / 4.5; g.strokeStyle = INK; const w = g.measureText(txt).width, k = Math.min(1, (view.w - 20) / w); g.scale(k, k); g.strokeText(txt, 0, sz / 14); g.fillStyle = c; g.fillText(txt, 0, 0); g.restore(); };
+function duoHud(s, t) {
+  const m = s.P[ME()]; if (!m || s.n < 2 || G.rp || s.win || s.tm || m.dead || m.out || m.ga < 100 || m.am || m.mu || m.md >= 0) return; const o = s.P.find((p, i) => i !== ME() && !p.dead && !p.out && p.ga >= 100 && !p.mu && !p.am && Math.abs(Sim.cx(p) - Sim.cx(m)) < 110 && Math.abs(Sim.cy(p) - Sim.cy(m)) < 90); if (!o) return;
+  const k = Math.min(m.k, o.k) * 4 + Math.max(m.k, o.k); bubble(view.w / 2, view.h - (s.bo && s.bo.st === 3 ? 92 : 64), 'Both hold ' + (coarse ? 'POWER' : 'right click') + ', then let go: ' + PuzDraw.TEAM[k], t % 30 < 18 ? '#ffd23f' : '#fff');
+}
 function livesHud(s, t) {
   const W = view.w, H = view.h, me = s.P[ME()]; if (s.win) return;
   s.P.forEach((p, i) => {
     const x = 5, y = coarse ? 34 + i * 19 : H - 6 - (s.n - i) * 19, S = Art.SNACKS[p.k]; R(x, y, 62, 17, INK); R(x + 1, y + 1, 60, 15, p.wait ? '#4a4458' : i === ME() ? '#fff4dc' : '#d9ccb0');
     g.save(); if (p.wait) g.globalAlpha = 0.45; g.translate(x + 11, y + 15); g.scale(0.5, 0.5); Art.character(g, { k: p.k, skin: skinOf(i), x: 0, y: 0, t }); g.restore();
     if (p.wait) { g.font = '400 11px "Jersey 10",monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText('WAITING', x + 41, y + 9); }
-    else for (let q = 0; q < Sim.LIVES; q++) { const X = x + 23 + q * 13, on = q < p.lv; R(X, y + 4, 10, 9, INK); R(X + 1, y + 5, 8, 7, on ? S.col : '#8a8292'); if (on) R(X + 1, y + 5, 8, 2, '#ffffff77'); }
+    else for (let q = 0; q < Sim.lives(s.lv); q++) { const m = Sim.lives(s.lv) > 3 ? 7.6 : 13, z = m < 10 ? 6 : 10, X = x + 22 + q * m, on = q < p.lv; R(X, y + 4, z, 9, INK); R(X + 1, y + 5, z - 2, 7, on ? S.col : '#8a8292'); if (on) R(X + 1, y + 5, z - 2, 2, '#ffffff77'); }
   });
   if (s.over) { const b = s.bo && s.bo.st === 3, u = Math.min(1, (170 - s.over) / 10); g.globalAlpha = 0.72 * u; R(0, H * 0.28, W, H * 0.34, INK); g.globalAlpha = u; loud('EVERYONE IS OUT', W / 2, H * 0.4, 30 * (1 + (1 - u) * 1.4), '#ff5a3c', -0.03); loud(b ? 'The boss fight starts again' : 'Back to the start of the level', W / 2, H * 0.53, 13, '#fff'); g.globalAlpha = 1; return; }
   if (me && me.wait) { const b = s.bo && s.bo.st === 3; loud('OUT OF RESPAWNS', W / 2, H * 0.24, 20, '#ffd23f'); loud(b ? 'You come back if your team beats the boss' : 'You come back at the next flag', W / 2, H * 0.24 + 19, 11, '#fff'); }
@@ -745,7 +778,7 @@ function chaosHud(s, D, t, pos) {
 
 const fmt = e => {
   const nm = i => (G.rp.pl[i] || { name: 'Someone' }).name, A = nm(e.i), Z = e.who >= 0 ? nm(e.who) : '';
-  const M = { prank: Z + ' fed ' + A + ' to a monster', boom: Z ? Z + '\'s order got ' + A + ' too' : A + ' held the order too long', rammed: Z + ' knocked ' + A + ' flying', thrown: 'Goats have no brakes, ' + A, spill: A + ' spilled the order', catch: 'What a catch, ' + A, squash: A + ' made a snack of it', foe0: A + ' lost to a falafel', foe1: A + ' lost to an onion', foe2: A + ' got swatted by a fly', foe3: 'Not a pillow, ' + A, foe4: A + ' met the goat', foe6: A + ' lost to the smallest one here', water: Art.WORLDS[G.D.world].hot ? A + ' got deep fried' : A + ' cannot swim', fall: A + ' found the floor', spike: A + ' sat on something sharp', jet: A + ' is well done', laser: A + ' is extra crispy', lava: 'Soup of the day: ' + A, boss: A + ' got served', clean: 'No funny deaths. Suspicious' };
+  const M = { prank: Z + ' fed ' + A + ' to a monster', boom: Z ? Z + '\'s order got ' + A + ' too' : A + ' held the order too long', rammed: Z + ' knocked ' + A + ' flying', thrown: 'Goats have no brakes, ' + A, spill: A + ' spilled the order', catch: 'What a catch, ' + A, squash: A + ' made a snack of it', foe0: A + ' lost to a falafel', foe1: A + ' lost to an onion', foe2: A + ' got swatted by a fly', foe3: 'Not a pillow, ' + A, foe4: A + ' met the goat', foe6: A + ' lost to the smallest one here', water: Art.WORLDS[G.D.world].hot ? A + ' got deep fried' : A + ' cannot swim', fall: A + ' found the floor', spike: A + ' sat on something sharp', jet: A + ' is well done', laser: A + ' is extra crispy', lava: 'Soup of the day: ' + A, boss: A + ' got served', dark: 'Something in the dark ate ' + A, crush: A + ' is now a flat snack', storm: 'The sandstorm got ' + A, clean: 'No funny deaths. Suspicious' };
   if (e.mt && (e.why === 'water' || e.why === 'fall')) return A + ' took the goat swimming'; if (e.fl && (e.why === 'water' || e.why === 'fall')) return A + ' went flying'; return M[e.why] || A + ' had a bad time';
 };
 function replay(c, res) {
@@ -768,6 +801,7 @@ function replayHud(t) {
   if (r.q > r.at + 5) { const u = Math.min(1, (r.q - r.at - 5) / 8), z = 1 + (1 - u) * 1.8; g.globalAlpha = u; loud(fmt(r.e).toUpperCase(), W / 2, H * 0.25, 20 * z, '#ffd23f', -0.03); const sub = [r.more ? (r.more === 1 ? 'and one friend went too' : 'and ' + r.more + ' friends went too') : '', r.cz.length ? 'during ' + r.cz.map(k => Sim.CHAOS[k][0]).join(' + ') : ''].filter(Boolean).join(', '); if (sub) loud(sub, W / 2, H * 0.25 + 22, 10, '#fff'); g.globalAlpha = 1; }
 }
 
+PuzDraw.bind({ g, R, q1, view, bubble, loud, ME, label, coarse, FX, Fx, Sound, rp: () => !!G.rp, say: h => { if (!G.rp) G.hint = { t: 460, s: h }; }, big: h => { G.say = { t: 100, s: h }; }, cut: () => {}, secret: () => { if (G.rp) return; store.d.sec = store.d.sec || {}; const n = secTotal(); store.d.sec[G.S.lv] = 1; store.save(); const k = secTotal(), h = Art.HATS.find(q => q.sec > n && q.sec <= k), nx = Art.HATS.find(q => q.sec > k); G.hint = { t: 420, s: h ? 'New outfit unlocked: ' + h.name + '! Put it on in the lobby.' : 'Secret room ' + k + ' of 15.' + (nx ? ' Next outfit at ' + nx.sec + '.' : '') }; } });
 const fine = (c, k) => { c.width *= k; c.height *= k; const x = c.getContext('2d'); x.scale(k, k); return x; }, mini = fine($('homeShelf'), 5), shelf = fine($('shelf'), 5), homeD = { world: 0, scene: 'baqala', name: 'home' };
 function attract() {
   const D = homeD; if (!FX.sky) { FX.sky = Art.skyline(0); FX.scene = Art.scene(D); FX.sn = 'baqala'; }
@@ -787,7 +821,7 @@ function drawLobby() {
   const r = G.room, me = r.players[G.me], host = r.host === G.id, n = coinTotal(); if (!me) return;
   $('coinTotal').textContent = n + ' of ' + (LAST + 1) * 3; const local = /^(localhost|127\.)/.test(location.hostname); $('link').value = (local && r.pub ? r.pub + '/' : location.origin + location.pathname) + '?room=' + r.code; $('lobbyMsg').textContent = local && !r.pub ? 'This link only works on this computer. To play online, use Play with friends.bat.' : '';
   $('names').replaceChildren(...[0, 1, 2, 3].map(i => { const p = r.players[i], d = el('div', '', p ? p.name : 'Empty'); d.append(el('small', '', p ? (!p.on ? 'reconnecting' : p.id === r.host ? 'host' : 'ready') : 'spot')); return d; }));
-  const opt = (id, list, key) => $(id).replaceChildren(...list.map((o, i) => { const ok = n >= o.need, b = el('button', 'opt' + (me.look[key] === i ? ' on' : ''), ok ? o.name : o.name + ' (' + o.need + ' coins)'); b.disabled = !ok; b.onclick = () => pick({ [key]: i }); return b; }));
+  const opt = (id, list, key) => $(id).replaceChildren(...list.map((o, i) => { const ok = owns(o), b = el('button', 'opt' + (me.look[key] === i ? ' on' : ''), ok ? o.name : o.name + ' (' + (o.sec ? o.sec + ' secret rooms' : o.need + ' coins') + ')'); b.disabled = !ok; b.onclick = () => pick({ [key]: i }); return b; }));
   const sk = (name, v) => { const b = el('button', 'opt' + (store.d.skin === v ? ' on' : ''), name); b.onclick = () => { pick({ skin: v }); drawLobby(); }; return b; };
   $('skins').replaceChildren(sk('Classic', 0), sk('Special, if unlocked', 1), ...Art.SKIN2.map((q, i) => Object.assign(el('button', 'opt', n >= Art.SKIN_NEED[i] ? q + ' ready' : q + ' (' + Art.SKIN_NEED[i] + ' coins)'), { disabled: true })));
   opt('hats', Art.HATS, 'hat'); opt('ropes', Art.ROPES, 'rope');
@@ -843,7 +877,7 @@ function finish(r) {
   const nm = id => { const p = G.room.players.find(q => q.id === id); return p ? p.name : 'Someone'; }, kids = [el('h2', '', L.name), el('p', 'sub', L.place), el('hr'), line('Time', mm(r.secs), 0), line('Falls', r.falls, 1), line('Grapples', r.grap, 2), line('Dirham coins', r.coins.filter(Boolean).length + ' of 3', 3)];
   const st = el('div', 'stamps'); ['SPEEDY', 'TIDY', 'THRIFTY'].forEach((s, i) => { const d = el('div', 'stamp' + (r.medals[i] ? '' : ' no'), s); d.style.animationDelay = 1.3 + i * 0.3 + 's'; st.append(d); if (r.medals[i]) setTimeout(() => Sound.play('stamp'), 1400 + i * 300); }); kids.push(st, el('hr'));
   const aw = [['Most falls', 'falls'], ['Best catch', 'catch'], ['Dropped everyone', 'drop'], ['Rope fiend', 'grap'], ['Most monsters squashed', 'squash'], ['Worst friend', 'prank'], ['Spilled the most orders', 'spill']]; let k = 8; for (const [t, f] of aw) { const b = r.stats.reduce((a, q) => q[f] > a[f] ? q : a, r.stats[0]); if (b && b[f] > 0) kids.push(line(t, nm(b.id) + ' (' + b[f] + ')', k++)); }
-  const un = [...Art.HATS.map(h => [h.need, h.name]), ...Art.ROPES.map(h => [h.need, h.name + ' rope']), ...Art.SKIN2.map((h, i) => [Art.SKIN_NEED[i], h + ' wrapper'])].filter(q => q[0] > before && q[0] <= after); for (const q of un) kids.push(el('div', 'new', 'Unlocked: ' + q[1]));
+  const un = [...Art.HATS.filter(h => !h.sec).map(h => [h.need, h.name]), ...Art.ROPES.map(h => [h.need, h.name + ' rope']), ...Art.SKIN2.map((h, i) => [Art.SKIN_NEED[i], h + ' wrapper'])].filter(q => q[0] > before && q[0] <= after); for (const q of un) kids.push(el('div', 'new', 'Unlocked: ' + q[1]));
   kids.push(Object.assign(el('div'), { id: 'resBtns' })); R0.replaceChildren(...kids); show('result'); R0.style.animation = 'none'; void R0.offsetWidth; R0.style.animation = ''; for (let i = 0; i < 8; i++) setTimeout(() => Sound.play('print'), i * 80); resultButtons();
 }
 function resultButtons() {

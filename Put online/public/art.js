@@ -19,7 +19,11 @@ const Art = (() => {
     { name: 'Goat horns', need: 34, rows: ['ww.......ww', 'sw.......ws', '.sw.....ws.', '..swwwwws..'] },
     { name: 'Snorkel', need: 46, low: 1, rows: ['.bbbbbbbbbr', 'bwwwbbwwwbr', 'bwwwbbwwwbr', '.bbb..bbb.r'] },
     { name: 'Ghutra', need: 58, rows: ['...wwwww...', '..wrwrwrw..', '.wwrwrwrww.', '.kkkkkkkkk.', '.wrwrwrwrw.'] },
-    { name: 'Neon mohawk', need: 72, rows: ['.....p.....', '....ppp....', '....pyp....', '...ppypp...', '...pyyyp...'] }
+    { name: 'Neon mohawk', need: 72, rows: ['.....p.....', '....ppp....', '....pyp....', '...ppypp...', '...pyyyp...'] },
+    { name: 'Sleuth hat', need: 0, sec: 3, rows: ['...ooooo...', '..osososo..', '..kkkkkkk..', '.ooooooooo.', 'oo.......oo'] },
+    { name: 'Pilot goggles', need: 0, sec: 6, rows: ['..ooooooo..', '.obbooobbo.', '.obwooobwo.', '..ooooooo..'] },
+    { name: 'Genie turban', need: 0, sec: 10, rows: ['.....y.....', '...bbrbb...', '..bbbybbb..', '.bbwbbbwbb.', '..bbbbbbb..'] },
+    { name: 'Pet falcon', need: 0, sec: 15, rows: ['....oo.....', '...owko....', '...oooy....', '..oooo.....', '..oowo.....', '...yy......'] }
   ];
   const HPAL = { r: '#e23d3d', w: '#fff6e2', d: '#8f2020', s: '#d8c9a5', y: '#ffd23f', b: '#5b6ee1', p: '#ff9ad5', g: '#3c9d3a', k: INK, o: '#d08a1a' };
   const ROPES = [{ name: 'Plain', need: 0 }, { name: 'Candy twist', need: 3 }, { name: 'Beads', need: 6 }, { name: 'Party lights', need: 10 }, { name: 'Gold chain', need: 20 }, { name: 'Sausages', need: 40 }, { name: 'Rainbow', need: 64 }];

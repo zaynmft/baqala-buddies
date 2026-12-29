@@ -13,7 +13,7 @@ const JS = 'text/javascript; charset=utf-8';
 const FILES = {
   '/': ['index.html', 'text/html; charset=utf-8'],
   '/style.css': ['style.css', 'text/css; charset=utf-8'],
-  '/levels.js': ['levels.js', JS], '/sim.js': ['sim.js', JS], '/art.js': ['art.js', JS], '/hero.js': ['hero.js', JS], '/power.js': ['power.js', JS],
+  '/levels.js': ['levels.js', JS], '/puzzles.js': ['puzzles.js', JS], '/puzdraw.js': ['puzdraw.js', JS], '/fx.js': ['fx.js', JS], '/fx.png': ['fx.png', 'image/png'], '/sim.js': ['sim.js', JS], '/art.js': ['art.js', JS], '/hero.js': ['hero.js', JS], '/power.js': ['power.js', JS],
   '/fonts/bungee.woff2': ['fonts/bungee.woff2', 'font/woff2'], '/fonts/pressstart.woff2': ['fonts/pressstart.woff2', 'font/woff2'], '/fonts/jersey.woff2': ['fonts/jersey.woff2', 'font/woff2'],
   '/sound.js': ['sound.js', JS], '/client.js': ['client.js', JS]
 };
@@ -170,7 +170,7 @@ setInterval(() => {
 
 const int = (v, lo, hi) => Number.isInteger(v) ? Math.max(lo, Math.min(hi, v)) : lo;
 const cleanName = v => String(v || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 12) || 'Snack';
-const cleanLook = l => { l = l && typeof l === 'object' ? l : {}; return { skin: int(l.skin, 0, 1), hat: int(l.hat, 0, 9), rope: int(l.rope, 0, 9) }; };
+const cleanLook = l => { l = l && typeof l === 'object' ? l : {}; return { skin: int(l.skin, 0, 1), hat: int(l.hat, 0, 14), rope: int(l.rope, 0, 9) }; };
 
 wss.on('connection', ws => {
   let room = null, me = null;
