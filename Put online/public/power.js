@@ -113,7 +113,7 @@ const Power = (() => {
     return [Math.cos(th) * far * f * Sim.GA.far, Math.sin(th) * far * f * Sim.GA.far * 0.86, far, f];
   };
   function shatter(p, x, y, a, t) {
-    const Y = y - 13, R0 = Sim.scatter(a), N = 44, GX = 5, GY = 6, M = GX * GY, B = Hero.body(1), Z = B.width / (24 + Hero.PADX * 2), pw = 24 / GX, ph = 26 / GY;
+    const Y = y - 13, R0 = Sim.scatter(a), N = 44, GX = 5, GY = 6, M = GX * GY, B = Wear.body(1, (wearOf(p.i === undefined ? G.S.P.indexOf(p) : p.i) || {}).skin), Z = B.width / (24 + Hero.PADX * 2), pw = 24 / GX, ph = 26 / GY;
     if (R0 > 6) { g.globalAlpha = 0.16; Hero.oval(g, x, Y, R0, R0 * 0.88, '#c07a45'); g.globalAlpha = 0.85; g.lineWidth = 2.5; for (let k = 0; k < 7; k++) { const q = t * 0.11 + k * 0.9; g.strokeStyle = k % 2 ? '#fff4dc' : '#c07a45'; g.beginPath(); g.ellipse(x, Y, R0 * (0.5 + k * 0.083), R0 * (0.44 + k * 0.073), 0, q, q + 0.75); g.stroke(); } g.globalAlpha = 1; }
     for (let m = 0; m < N; m++) {
       const [X, V, u, f] = path(m, a, N); if (u < 0.03) continue; const b = path(m, a - 3, N), z = (5 + rnd(m) * 8) * (0.55 + 0.6 * u);
@@ -132,7 +132,7 @@ const Power = (() => {
   function body(s, p, i, x, y, a, t, mood) {
     if (p.mu > 0 && p.k === 2) {
       const z = p.w > 16 ? 1 : 0.62, big = Math.min(1, (Sim.GA.form - p.mu) / 10); g.save(); g.translate(x, y); const q = z * (0.62 + 0.38 * big) * (big < 1 ? 1 + Math.sin(big * 9) * 0.14 : 1); g.scale(q, q);
-      Hero.muscle(g, { x: 0, y: 0, f: p.f, t, run: a.run, air: !p.g, punch: p.an === 7 && s.t - p.aq < 8, mood: 'rage' }); g.restore(); return true;
+      Hero.muscle(g, { wear: wearOf(i), x: 0, y: 0, f: p.f, t, run: a.run, air: !p.g, punch: p.an === 7 && s.t - p.aq < 8, mood: 'rage' }); g.restore(); return true;
     }
     if (p.k === 1 && p.am > 0 && Sim.GA.storm - p.am > 14) { shatter(p, x, y, Sim.GA.storm - p.am, t); return true; }
     return false;
@@ -189,7 +189,7 @@ const Power = (() => {
       const u = Math.min(1, c.t / 7), o = c.t > 38 ? (46 - c.t) / 8 : 1, S = Art.SNACKS[c.k], h = H * (c.mine ? 0.27 : 0.17) * u * o, y = H * (c.mine ? 0.27 : 0.2); if (h < 2) return;
       g.save(); g.beginPath(); g.moveTo(0, y - h / 2 + 10); g.lineTo(W, y - h / 2 - 10); g.lineTo(W, y + h / 2 - 10); g.lineTo(0, y + h / 2 + 10); g.closePath(); g.fillStyle = INK; g.fill(); g.clip();
       g.fillStyle = S.dark; g.fillRect(0, y - h / 2 - 6, W, h + 12); for (let k = 0; k < 26; k++) { const Y = y - h / 2 - 8 + rnd(k) * (h + 16), L = 40 + rnd(k + 5) * 160, X = W - ((t * (16 + rnd(k + 2) * 18) + rnd(k + 8) * W * 2) % (W + L * 2)) + L * 0.2; g.globalAlpha = 0.65; R(X, Y, L, 1 + (k % 3), k % 3 ? S.light : '#fff'); } g.globalAlpha = 1;
-      const z = h / 10, X = W * 0.27 + (1 - u) * W * 0.5 - c.t * 0.35, E = Hero.EYE[c.k]; g.save(); g.translate(X, y); g.rotate(-0.06); g.scale(z, z); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(Hero.body(c.k), -E[0] - Hero.PADX, -E[1] - Hero.PADY, 24 + Hero.PADX * 2, 26 + Hero.PADY * 2); Hero.face(g, c.k, 'rage', 0, 0, 0); g.restore(); g.imageSmoothingEnabled = false;
+      const z = h / 10, X = W * 0.27 + (1 - u) * W * 0.5 - c.t * 0.35, E = Hero.EYE[c.k]; g.save(); g.translate(X, y); g.rotate(-0.06); g.scale(z, z); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(Wear.body(c.k, (wearOf(c.i) || {}).skin), -E[0] - Hero.PADX, -E[1] - Hero.PADY, 24 + Hero.PADX * 2, 26 + Hero.PADY * 2); Hero.face(g, c.k, 'rage', 0, 0, 0); g.translate(-E[0], -E[1]); Wear.front(g, c.k, wearOf(c.i), t, 0); g.restore(); g.imageSmoothingEnabled = false;
       g.fillStyle = '#ffffffcc'; g.globalAlpha = Math.max(0, 1 - c.t / 6); g.fillRect(0, y - h, W, h * 2); g.globalAlpha = 1; g.restore();
       g.lineWidth = 2; g.strokeStyle = '#fff'; for (const q of [-1, 1]) { g.beginPath(); g.moveTo(0, y + q * h / 2 + 10); g.lineTo(W, y + q * h / 2 - 10); g.stroke(); }
       const n = Math.min(1, Math.max(0, c.t - 5) / 6); if (n > 0) { g.save(); g.beginPath(); g.rect(0, 0, W, H); g.globalAlpha = n * o; const sz = Math.min(h * 0.36, W / 19); loud(S.move, W * 0.68 + (1 - n) * 60, y - 3, sz * (1 + (1 - n)), '#fff', -0.045); if (!c.mine) loud(label(c.i), W * 0.68, y + sz * 0.85, sz * 0.42, S.light, -0.045); g.restore(); }
@@ -201,7 +201,7 @@ const Power = (() => {
     const a = st.snap.getContext('2d'), b = st.sil.getContext('2d'), c = st.rim.getContext('2d'); a.drawImage(cv, 0, 0);
     b.setTransform(1, 0, 0, 1, 0, 0); b.globalCompositeOperation = 'source-over'; b.clearRect(0, 0, cw, ch); b.setTransform(view.s, 0, 0, view.s, -view.x * view.s, -view.y * view.s); b.imageSmoothingEnabled = false;
     s.E.forEach((e, i) => { if (!e.dead || e.dead < 9) Art.foe(b, e.k, Sim.cx(e), e.y + e.h, { t: i, d: e.d, w: G.D.world, st: 1 }); });
-    s.P.forEach((p, i) => { if (p.dead || p.out) return; if (p.mu > 0 && p.k === 2) Hero.muscle(b, { x: Sim.cx(p), y: p.y + p.h, f: p.f, t: G.clock, punch: 1 }); else if (!(p.k === 1 && p.am > 0 && p.am < Sim.GA.storm - 14)) Art.character(b, { k: p.k, skin: skinOf(i), hat: hatOf(i), x: Sim.cx(p), y: p.y + p.h, f: p.f, rot: p.f * 0.16, sx: p.w / 16, sy: p.w / 16, air: !p.g, mood: 'rage' }); });
+    s.P.forEach((p, i) => { if (p.dead || p.out) return; if (p.mu > 0 && p.k === 2) Hero.muscle(b, { wear: wearOf(i), x: Sim.cx(p), y: p.y + p.h, f: p.f, t: G.clock, punch: 1 }); else if (!(p.k === 1 && p.am > 0 && p.am < Sim.GA.storm - 14)) Art.character(b, { k: p.k, wear: wearOf(i), x: Sim.cx(p), y: p.y + p.h, f: p.f, rot: p.f * 0.16, sx: p.w / 16, sy: p.w / 16, air: !p.g, mood: 'rage' }); });
     const o = s.bo; if (o && o.st === 3 && !o.hid) { b.save(); b.translate(o.x, o.y); b.scale(0.72, 0.72); try { Art.boss(b, G.D.boss.type, 0, 0, 0, { hurt: 0, hp: 3, look: 0 }); } catch (e) {} b.restore(); }
     b.setTransform(1, 0, 0, 1, 0, 0); b.globalCompositeOperation = 'source-in'; b.fillStyle = '#08050d'; b.fillRect(0, 0, cw, ch);
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, cw, ch); c.drawImage(st.sil, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = '#fff'; c.fillRect(0, 0, cw, ch);

@@ -109,9 +109,9 @@ const Hero = (() => {
     c.translate(0, -bob);
     const back = punch ? [[-13, -31], [-21, -25], [-15, -19]] : air ? [[-13, -31], [-22, -36], [-20, -46]] : [[-13, -31], [-23, -25], [-19 - st * 0.4, -15]];
     arm(c, back, HI, LO); fist(c, back[2][0], back[2][1], 5.4);
-    c.save(); c.translate(-12 * 1.32, -47); c.scale(1.32, 1.5); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(body(2), -PADX, -PADY, 24 + PADX * 2, 26 + PADY * 2); c.restore();
+    c.save(); c.translate(-12 * 1.32, -47); c.scale(1.32, 1.5); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(o.wear ? Wear.body(2, o.wear.skin) : body(2), -PADX, -PADY, 24 + PADX * 2, 26 + PADY * 2); c.restore();
     oval(c, -6.2, -31.6, 4.6, 3, '#ffd98a55'); oval(c, 6.2, -31.6, 4.6, 3, '#ffd98a55');
-    face(c, 2, mood, 0, 1, -23.4, 1.36);
+    face(c, 2, mood, 0, 1, -23.4, 1.36); if (o.wear) { c.save(); c.translate(-12 * 1.36, -23.4 - 16 * 1.36); c.scale(1.36, 1.36); Wear.front(c, 2, o.wear, t, 0); c.restore(); }
     if (punch) { for (let k = 0; k < 7; k++) { const h = Math.sin((t * 0.9 + k * 2.4) * 1.7), v = Math.sin(t * 1.3 + k * 4.1), L = 22 + h * 16, Y = -24 + v * 13; c.globalAlpha = 0.35 + 0.65 * ((k + (t >> 1)) % 3 === 0 ? 1 : 0.4); arm(c, [[12, -29], [L * 0.62 + 4, Y - 2], [L + 4, Y]], HI, LO, 0.9); fist(c, L + 9, Y, 6); } c.globalAlpha = 1; }
     else { const a = air ? [[13, -31], [22, -36], [21, -46]] : [[13, -31], [23, -25], [20 + st * 0.4, -15]]; arm(c, a, HI, LO, 1.06); fist(c, a[2][0], a[2][1], 5.8); }
     c.restore();

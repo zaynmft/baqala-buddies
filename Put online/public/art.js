@@ -6,128 +6,23 @@ const Art = (() => {
     { name: 'ZINGO', kind: 'Vitamin drink bottle', col: '#f2a416', dark: '#a8560f', light: '#ffd97a', rope: '#ffc02e', power: 'One Sip Punch', move: 'ONE SIP PUNCH', tip: 'Punches, or lifts and throws crates and friends. Full gauge: grows huge arms for 8 seconds.' },
     { name: 'BATATA', kind: 'Veggie crisps bag', col: '#2b9be0', dark: '#0f4f86', light: '#a6e2ff', rope: '#4cc3f5', power: 'Crisp Meteor', move: 'CRISP METEOR', tip: 'Hold to float, tap in the air to slam. Friends can bounce on you. Full gauge: a meteor.' }
   ];
-  const SKIN = ['Classic', 'Classic'];
-  const SKIN2 = ['Falooda cup', 'Samosa', 'Takeaway coffee', 'Candyfloss'];
-  const HATS = [
-    { name: 'No hat', need: 0 },
-    { name: 'Sun cap', need: 2, rows: ['...rrrrr...', '..rrrwwrr..', '..rrrwwrr..', '..dddddddrr'] },
-    { name: 'Chef hat', need: 4, rows: ['..wwwwwww..', '.wwwwwwwww.', '.wwsswwsww.', '..wwwwwww..', '..sssssss..'] },
-    { name: 'Party cone', need: 8, rows: ['.....y.....', '....bbb....', '....bpb....', '...bbbbb...', '...pbbbp...', '..bbbpbbb..'] },
-    { name: 'Wool beanie', need: 12, rows: ['.....w.....', '...ggggg...', '..gggwggg..', '..wwwwwww..', '..sssssss..'] },
-    { name: 'Shades', need: 16, low: 1, rows: ['kkkkkkkkkkk', '.kkkk.kkkk.', '..kk...kk..'] },
-    { name: 'Gold crown', need: 24, rows: ['.y...y...y.', '.yy.yyy.yy.', '.yyyyryyyy.', '.ooooooooo.'] },
-    { name: 'Goat horns', need: 34, rows: ['ww.......ww', 'sw.......ws', '.sw.....ws.', '..swwwwws..'] },
-    { name: 'Snorkel', need: 46, low: 1, rows: ['.bbbbbbbbbr', 'bwwwbbwwwbr', 'bwwwbbwwwbr', '.bbb..bbb.r'] },
-    { name: 'Ghutra', need: 58, rows: ['...wwwww...', '..wrwrwrw..', '.wwrwrwrww.', '.kkkkkkkkk.', '.wrwrwrwrw.'] },
-    { name: 'Neon mohawk', need: 72, rows: ['.....p.....', '....ppp....', '....pyp....', '...ppypp...', '...pyyyp...'] },
-    { name: 'Sleuth hat', need: 0, sec: 3, rows: ['...ooooo...', '..osososo..', '..kkkkkkk..', '.ooooooooo.', 'oo.......oo'] },
-    { name: 'Pilot goggles', need: 0, sec: 6, rows: ['..ooooooo..', '.obbooobbo.', '.obwooobwo.', '..ooooooo..'] },
-    { name: 'Genie turban', need: 0, sec: 10, rows: ['.....y.....', '...bbrbb...', '..bbbybbb..', '.bbwbbbwbb.', '..bbbbbbb..'] },
-    { name: 'Pet falcon', need: 0, sec: 15, rows: ['....oo.....', '...owko....', '...oooy....', '..oooo.....', '..oowo.....', '...yy......'] }
-  ];
-  const HPAL = { r: '#e23d3d', w: '#fff6e2', d: '#8f2020', s: '#d8c9a5', y: '#ffd23f', b: '#5b6ee1', p: '#ff9ad5', g: '#3c9d3a', k: INK, o: '#d08a1a' };
-  const ROPES = [{ name: 'Plain', need: 0 }, { name: 'Candy twist', need: 3 }, { name: 'Beads', need: 6 }, { name: 'Party lights', need: 10 }, { name: 'Gold chain', need: 20 }, { name: 'Sausages', need: 40 }, { name: 'Rainbow', need: 64 }];
-  const SKIN_NEED = [14, 5, 9, 18];
-
-  const SW = 24, SH = 26, cacheS = {};
-  const DRAW = [
-    [
-      r => {
-        r(9, 0, 6, 1, '#fff0a8'); r(8, 1, 8, 2, '#ffd23f'); for (let i = 8; i < 16; i += 2) r(i, 3, 1, 1, '#b8791a'); r(9, 3, 6, 1, '#e0a52a');
-        r(10, 4, 4, 4, '#ffb3dc'); r(10, 5, 4, 3, '#e8409a'); r(10, 4, 1, 4, '#ffe1f2');
-        for (let i = 0; i < 4; i++) r(9 - i, 8 + i, 6 + i * 2, 1, '#e8409a');
-        r(5, 12, 14, 13, '#e8409a'); r(17, 11, 2, 14, '#a3206a'); r(5, 12, 2, 13, '#ff9fd0'); r(8, 9, 1, 3, '#ffe1f2');
-        r(14, 9, 1, 1, '#ffd0e8'); r(12, 10, 1, 1, '#ffd0e8'); r(15, 23, 1, 1, '#ffd0e8'); r(8, 24, 1, 1, '#ffd0e8');
-        r(5, 12, 14, 1, '#6a2fb0'); r(5, 13, 14, 8, '#fff4dc'); r(5, 21, 14, 1, '#6a2fb0');
-        for (const [x, y] of [[9, 22], [12, 22], [10, 23], [13, 23]]) { r(x, y, 2, 2, '#6a2fb0'); r(x, y, 1, 1, '#b58cf0'); }
-      },
-      r => {
-        r(15, 0, 2, 7, '#fff4dc'); r(15, 1, 2, 1, '#e23d3d'); r(15, 4, 2, 1, '#e23d3d'); r(7, 2, 8, 6, '#fff0f6'); r(6, 4, 11, 4, '#ffc9e2'); r(8, 1, 3, 2, '#e23d3d'); r(8, 3, 2, 2, '#fff');
-        for (const [x, c] of [[12, '#8ee36b'], [10, '#ffd23f'], [14, '#8ee36b']]) r(x, 5, 1, 1, c); r(4, 8, 16, 2, '#dff4ff');
-        for (let y = 10; y < 25; y++) { const i = Math.floor((y - 10) / 6); r(5 + i, y, 14 - i * 2, 1, y < 12 ? '#ff9fd0' : y < 20 ? '#fff4dc' : y < 23 ? '#e8409a' : '#a3206a'); } for (let x = 8; x < 16; x += 2) r(x, 22, 1, 2, '#ffe9c0'); r(5, 10, 1, 8, '#fff'); r(17, 11, 1, 8, '#d6b9a4');
-      }
-    ],
-    [
-      r => {
-        r(2, 0, 20, 3, '#ffd23f'); for (let i = 2; i < 22; i += 2) { r(i, 0, 1, 1, '#b8791a'); r(i, 2, 1, 1, '#b8791a'); } r(3, 3, 18, 19, '#e6332a'); r(2, 5, 1, 4, '#e6332a'); r(21, 14, 1, 5, '#e6332a'); r(19, 3, 2, 19, '#9c1a1a'); r(3, 3, 2, 19, '#ff6a52');
-        r(7, 5, 3, 2, '#ff9a3c'); r(6, 7, 6, 3, '#ff9a3c'); r(8, 4, 1, 1, '#ff9a3c'); r(12, 4, 2, 2, '#ff9a3c'); r(11, 5, 2, 4, '#ff9a3c'); r(7, 8, 4, 2, '#ffe27a');
-        r(13, 5, 3, 2, '#3fae49'); r(16, 4, 1, 1, '#3fae49'); r(12, 7, 5, 2, '#ff2415'); r(11, 8, 4, 2, '#ff2415'); r(9, 9, 4, 1, '#ff2415'); r(13, 7, 2, 1, '#ffb3a3');
-        r(4, 11, 16, 8, '#fff4dc'); r(4, 10, 16, 1, '#ffd23f'); r(4, 19, 16, 1, '#ffd23f');
-        r(6, 20, 4, 2, '#ffb52e'); r(11, 20, 4, 2, '#ffb52e'); r(15, 21, 3, 1, '#ffb52e'); r(7, 20, 1, 1, '#c9501a'); r(13, 21, 1, 1, '#c9501a');
-        r(2, 22, 20, 3, '#ffd23f'); for (let i = 3; i < 22; i += 2) { r(i, 22, 1, 1, '#b8791a'); r(i, 24, 1, 1, '#b8791a'); }
-      },
-      r => {
-        for (let y = 1; y < 23; y++) { const w = Math.round(2 + y * 0.92); r(12 - w / 2, y, w, 1, '#e8a94f'); r(12 - w / 2, y, 2, 1, '#ffd58a'); r(12 + w / 2 - 2, y, 2, 1, '#b5702a'); } r(1, 22, 22, 3, '#d08a3a'); for (let x = 2; x < 22; x += 3) r(x, 23, 1, 2, '#9c6422');
-        r(11, 5, 2, 2, '#c9803a'); r(9, 9, 1, 1, '#b5702a'); r(14, 8, 1, 1, '#b5702a'); r(6, 20, 1, 1, '#b5702a'); r(17, 20, 1, 1, '#b5702a'); r(6, 12, 12, 8, '#fff4dc'); r(2, 24, 6, 1, '#e6332a'); r(9, 24, 5, 1, '#3fae49'); r(15, 24, 6, 1, '#e6332a');
-      }
-    ],
-    [
-      r => {
-        r(7, 0, 10, 4, '#f7f7f7'); r(7, 0, 10, 1, '#fff'); for (let i = 8; i < 17; i += 2) r(i, 1, 1, 3, '#b9c9d6'); r(7, 4, 10, 1, '#2f6fc0'); r(9, 5, 6, 2, '#c9690f');
-        for (let i = 0; i < 3; i++) r(7 - i, 7 + i, 10 + i * 2, 1, '#d9780f'); r(4, 10, 16, 15, '#d9780f'); r(4, 10, 2, 15, '#ffc05c'); r(18, 9, 2, 16, '#8f4a08'); r(7, 8, 1, 2, '#ffdf9c');
-        r(4, 11, 16, 2, '#2f6fc0'); r(4, 13, 16, 8, '#fff8c9'); r(4, 21, 16, 2, '#ffd21f');
-        r(13, 19, 6, 6, '#fff8c9'); r(14, 18, 4, 8, '#ffe14d'); r(12, 20, 8, 4, '#ffe14d'); r(13, 19, 6, 6, '#ffe14d'); r(14, 20, 4, 4, '#fffbe0'); r(15, 20, 1, 4, '#ffe14d'); r(14, 21, 4, 1, '#ffe14d');
-      },
-      r => {
-        for (const x of [7, 11, 15]) { r(x, 0, 1, 2, '#ffffffcc'); r(x + 1, 2, 1, 2, '#ffffffcc'); } r(4, 5, 15, 2, '#e9f7ff'); r(4, 7, 15, 3, '#c9853f'); r(4, 7, 15, 1, '#e8b983'); r(4, 10, 15, 8, '#fff4dc'); r(5, 18, 13, 4, '#c9853f'); r(6, 22, 11, 1, '#a8652a');
-        r(4, 7, 1, 11, '#ffe3b8'); r(17, 8, 1, 13, '#8f5520'); r(19, 9, 3, 2, '#dff4ff'); r(21, 10, 2, 6, '#dff4ff'); r(19, 15, 3, 2, '#dff4ff'); r(2, 23, 19, 2, '#f7f7f7'); r(2, 24, 19, 1, '#f2a416');
-      }
-    ],
-    [
-      r => {
-        r(3, 0, 18, 2, '#fff4dc'); for (let i = 3; i < 21; i += 2) r(i, 0, 1, 2, '#17608f'); r(2, 2, 20, 2, '#2a9fd8'); r(1, 4, 22, 17, '#2a9fd8'); r(2, 21, 20, 2, '#2a9fd8'); r(1, 5, 2, 14, '#9be2ff'); r(20, 4, 3, 17, '#17608f');
-        r(5, 4, 8, 5, '#ffd23f'); r(4, 5, 10, 3, '#ffd23f'); r(5, 5, 7, 1, '#fff0a8'); r(6, 7, 1, 1, '#d99a1f'); r(10, 6, 1, 1, '#d99a1f'); r(12, 5, 8, 5, '#f2b83a'); r(11, 6, 10, 3, '#f2b83a'); r(13, 6, 6, 1, '#ffe27a'); r(14, 8, 1, 1, '#b8791a'); r(17, 7, 1, 1, '#b8791a');
-        r(3, 11, 18, 8, '#fff4dc'); r(3, 10, 18, 1, '#e23d3d'); r(3, 19, 18, 1, '#e23d3d'); r(6, 20, 5, 3, '#c98a4a'); r(7, 20, 2, 1, '#e8b983'); r(13, 20, 5, 3, '#c98a4a'); r(14, 20, 2, 1, '#e8b983'); r(9, 22, 1, 1, '#8a5230');
-        r(3, 23, 18, 2, '#fff4dc'); for (let i = 4; i < 21; i += 2) r(i, 23, 1, 2, '#17608f');
-      },
-      r => {
-        r(6, 0, 12, 2, '#9be2ff'); r(3, 2, 18, 3, '#9be2ff'); r(1, 5, 22, 10, '#9be2ff'); r(2, 15, 20, 3, '#9be2ff'); r(5, 18, 14, 2, '#6cc4ee'); r(7, 1, 5, 2, '#dff6ff'); r(3, 4, 4, 3, '#dff6ff'); r(15, 3, 4, 2, '#6cc4ee'); r(19, 8, 3, 5, '#4aa9dc'); r(2, 11, 2, 3, '#6cc4ee'); r(9, 4, 5, 1, '#6cc4ee');
-        r(4, 8, 16, 8, '#e9f9ff'); r(11, 20, 3, 5, '#fff4dc'); r(11, 21, 3, 1, '#e23d3d'); r(11, 23, 3, 1, '#e23d3d');
-      }
-    ]
-  ];
-  function sprite(k, skin) {
-    const id = k + '/' + skin;
-    if (cacheS[id]) return cacheS[id];
-    const c = document.createElement('canvas'); c.width = SW + 2; c.height = SH + 2;
-    const g = c.getContext('2d', { willReadFrequently: true });
-    DRAW[k][skin]((x, y, w, h, q) => { g.fillStyle = q; g.fillRect(Math.round(x) + 1, y + 1, Math.round(w), h); });
-    const d = g.getImageData(0, 0, SW + 2, SH + 2).data, on = (x, y) => x >= 0 && y >= 0 && x < SW + 2 && y < SH + 2 && d[(y * (SW + 2) + x) * 4 + 3] > 220;
-    g.fillStyle = INK;
-    for (let y = 0; y < SH + 2; y++) for (let x = 0; x < SW + 2; x++) if (!on(x, y) && (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1))) g.fillRect(x, y, 1, 1);
-    return (cacheS[id] = c);
-  }
-  const FACE_Y = [[10, 13], [16, 13], [15, 11], [9, 9]], FACE_X = [[12, 12], [12, 12], [12, 11], [12, 12]], HEAD = [[0, 1], [0, 1], [0, 5], [0, 0]];
-
-  function face(g, k, skin, mood, blink, look) {
-    const y = FACE_Y[k][skin], c = FACE_X[k][skin] + look, r = (x, yy, w, h, q) => { g.fillStyle = q; g.fillRect(x, yy, w, h); }, eyes = f => { f(c - 5); f(c + 2); };
-    if (mood === 'happy') { eyes(x => { r(x, y + 1, 1, 2, INK); r(x + 1, y, 1, 1, INK); r(x + 2, y + 1, 1, 2, INK); }); r(c - 2, y + 3, 4, 1, INK); r(c - 2, y + 4, 4, 2, '#c8323a'); r(c - 1, y + 5, 2, 1, '#ff8fa3'); }
-    else if (mood === 'scared') { eyes(x => { r(x - 1, y - 1, 4, 4, INK); r(x, y, 2, 2, '#fff'); r(x + 1, y, 1, 1, INK); }); r(c - 1, y + 4, 2, 2, INK); }
-    else if (mood === 'effort') { eyes(x => { r(x, y + 1, 3, 2, INK); }); r(c - 5, y - 1, 2, 1, INK); r(c - 3, y, 1, 1, INK); r(c + 3, y - 1, 2, 1, INK); r(c + 2, y, 1, 1, INK); r(c - 2, y + 4, 5, 2, INK); r(c - 1, y + 4, 1, 1, '#fff'); r(c + 1, y + 4, 1, 1, '#fff'); }
-    else { if (blink) eyes(x => r(x, y + 2, 3, 1, INK)); else eyes(x => { r(x, y, 2, 3, INK); r(x, y, 1, 1, '#fff'); }); r(c - 2, y + 4, 1, 1, INK); r(c - 1, y + 5, 2, 1, INK); r(c + 1, y + 4, 1, 1, INK); }
-    r(c - 7, y + 3, 2, 2, '#ff9fb0'); r(c + 5, y + 3, 2, 2, '#ff9fb0');
-  }
 
   function character(g, o) {
-    const { k, skin = 0, hat = 0, x, y, f = 1, sx = 1, sy = 1, rot = 0, mood = 'normal', t = 0, run = 0, air = false, sl = Math.sin((o.t || 0) * 0.07) * 0.3 } = o;
+    const { k, wear = null, x, y, f = 1, sx = 1, sy = 1, rot = 0, mood = 'normal', t = 0, run = 0, air = false, sl = Math.sin((o.t || 0) * 0.07) * 0.3 } = o;
     g.save();
     g.translate(x, y); if (rot) { g.translate(0, -13); g.rotate(rot); g.translate(0, 13); }
     g.scale(sx, sy);
     const a = Math.sin(run), l1 = air ? -1 : Math.round(Math.max(0, a) * 3), l2 = air ? 0 : Math.round(Math.max(0, -a) * 3);
     const o1 = air ? -1 : Math.round(Math.cos(run) * 2), o2 = air ? 1 : -o1, bob = run ? Math.round(Math.abs(Math.cos(run))) : 0;
+    if (wear && wear.neck) { g.save(); if (f < 0) g.scale(-1, 1); g.translate(-12, -28 - bob); Wear.back(g, k, wear, t, sl * (f < 0 ? -1 : 1) + (run ? 0.5 : 0) + (air ? 0.4 : 0)); g.restore(); }
     const foot = (fx, up) => { g.fillStyle = INK; g.fillRect(fx, -5 - up, 6, 5); g.fillStyle = SNACKS[k].dark; g.fillRect(fx + 1, -5 - up, 4, 4); g.fillStyle = '#fff4dc'; g.fillRect(fx + 1, -2 - up, 4, 1); };
     foot(-7 + (run ? o1 : 0), l1); foot(1 + (run ? o2 : 0), l2);
     g.translate(0, -bob);
     g.save(); if (f < 0) g.scale(-1, 1);
     g.translate(-12, -28);
-    if (k === 0 && skin === 0) Hero.steam(g, t);
-    if (skin === 0) { const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(Hero.body(k), -Hero.PADX, -Hero.PADY, 24 + Hero.PADX * 2, 26 + Hero.PADY * 2); if (k === 0) Hero.chai(g, sl * (f < 0 ? -1 : 1), t); g.imageSmoothingEnabled = sm; Hero.face(g, k, mood, (t + k * 70) % 190 < 6, Hero.EYE[k][0] + 0.8, Hero.EYE[k][1]); }
-    else { g.drawImage(sprite(k, skin), -1, -1); face(g, k, skin, mood, (t + k * 70) % 190 < 6, 1); }
-    const H = HATS[hat];
-    if (H && H.rows) {
-      const z = 1.4, top = H.low ? FACE_Y[k][skin] - 1 : HEAD[k][skin] + 2 - Math.round(H.rows.length * z), left = FACE_X[k][skin] + (H.low ? 1 : 0) - Math.round(5.5 * z);
-      H.rows.forEach((row, yy) => [...row].forEach((c, xx) => { if (c !== '.') { g.fillStyle = HPAL[c]; const X = Math.round(xx * z), Y = Math.round(yy * z); g.fillRect(left + X, top + Y, Math.round((xx + 1) * z) - X, Math.round((yy + 1) * z) - Y); } }));
-    }
+    const hatOn = wear && wear.hat, tl = sl * (f < 0 ? -1 : 1); if (k === 0 && !hatOn) Hero.steam(g, t);
+    const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(Wear.body(k, wear ? wear.skin : 0), -Hero.PADX, -Hero.PADY, 24 + Hero.PADX * 2, 26 + Hero.PADY * 2); if (k === 0) Hero.chai(g, tl, t); g.imageSmoothingEnabled = sm;
+    Hero.face(g, k, mood, (t + k * 70) % 190 < 6, Hero.EYE[k][0] + 0.8, Hero.EYE[k][1]); Wear.front(g, k, wear, t, tl);
     g.restore(); g.restore();
   }
 
@@ -505,5 +400,5 @@ const Art = (() => {
   const GPAL = { k: INK, r: '#e23d3d', w: '#fff4dc', d: '#8f2020', s: '#b9c9d6', g: '#4caf50', o: '#ff9a3c', b: '#8a5230', y: '#f2cf8a', p: '#ff7ab8' };
   function weapon(g, id, x, y, f = 1) { g.save(); g.translate(x, y); if (f < 0) g.scale(-1, 1); GUN[id].forEach((r, yy) => [...r].forEach((c, xx) => { if (c !== '.') { g.fillStyle = GPAL[c]; g.fillRect(xx - 8, yy - 5, 1, 1); } })); g.restore(); }
 
-  return { cup, falafel, foe, weapon, T, INK, SNACKS, HATS, ROPES, SKIN2, SKIN_NEED, WORLDS, sprite, character, tiles, hook, skyline, scene, boss, text, disc, rng };
+  return { cup, falafel, foe, weapon, T, INK, SNACKS, WORLDS, character, tiles, hook, skyline, scene, boss, text, disc, rng };
 })();

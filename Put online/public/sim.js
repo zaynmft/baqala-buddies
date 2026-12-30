@@ -28,7 +28,7 @@
   const FOOT = { ice: 60, gold: 44, melon: 44, fish: 44, scorp: 40, claw: 52 };
   const FOE = [{ w: 18, h: 15 }, { w: 15, h: 15 }, { w: 18, h: 13 }, { w: 20, h: 15 }, { w: 22, h: 17 }, { w: 24, h: 17 }, { w: 12, h: 11 }];
   const GA = { idle: 0.1, hold: 0.55, hit: 20, coin: 30, ready: 24, form: 480, beam: 84, wind: 30, storm: 112, far: 168, sip: 40, team: 118 };
-  const PICK = [1, 2, 3, 5, 10], lives = lv => lv >= 15 ? 5 : 3, HEARTS = 5, OVER = 170, CREW = [1, 1.8, 2.5, 3.1];
+  const PICK = [1, 2, 3, 5, 10], lives = () => 3, HEARTS = 5, OVER = 170, CREW = [1, 1.8, 2.5, 3.1];
   const MINI = { hp: [2, 3, 3, 4], run: [1, 1.5, 1.6, 1.7], see: [112, 240, 250, 260] };
   const REACH = 124, FRAG = 42;
 
@@ -419,7 +419,7 @@
   const CALM = ['heist', 'tied', 'body', 'dark', 'boat', 'echo', 'mag', 'tetra', 'red', 'chase'];
   function chaos(s, D) {
     const c = s.cz; if (!c) return;
-    const quiet = CALM.includes((D.secs[s.cp] || {}).type) || (D.secs[s.cp] || {}).type === 'mix' && D.secs[s.cp].parts.some(q => CALM.includes(q.type));
+    const at = D.secs[s.cp] || {}, quiet = CALM.includes(at.type) || at.type in Puz.RM.SEC || at.o && at.o.over;
     if (quiet) { for (let k = 0, v = chaosAt(c, D, s.n === 1); k < 60 && (v.on.length || v.next.length); k++, v = chaosAt(c, D, s.n === 1)) c.t += v.left; } else c.t++;
     const now = chaosAt(c, D, s.n === 1); c.e = now.on; c.k = now.k;
     if (!c.e.includes('tied')) c.tl = 0;
@@ -1145,7 +1145,7 @@
         e.vx = clamp((gx - cx(e)) * 0.16, 5.5); e.vy = clamp((gy - cy(e)) * 0.16, 5.5); e.hb = hold; e.o = hold; e.thr = 0; e.ch = 0; e.st = 0;
         if (Math.sqrt(dx * dx + d2 * d2) > REACH + 46) p.R.m = 3;
       } else if (J) {
-        const m = inp[e.rd][0], dir = ((m & B.R) ? 1 : 0) - ((m & B.L) ? 1 : 0);
+        const m = inp[e.rd][0], dir = (((m & B.R) ? 1 : 0) - ((m & B.L) ? 1 : 0)) * (Puz.RM.mirror(s, D, e) ? -1 : 1);
         e.hb = -1; e.thr = 0; e.st = 0;
          if (dir && dir !== e.d) { e.vx = toward(e.vx, 0, e.g ? 0.1 : 0.04); if (Math.abs(e.vx) < 0.2) e.d = dir; }
         else e.vx = toward(e.vx, e.d * 3.3, e.g ? 0.075 : 0.03);
@@ -1234,7 +1234,7 @@
     }
   }
 
-  Puz.bind({ cx, cy, over, kill, spawn, release, clear, solids, tile, SOLID, PH });
+  Puz.bind({ cx, cy, over, kill, spawn, release, bump, clear, solids, tile, SOLID, PH });
 
   const jetOn = (j, t) => (t + j.ph) % j.per < j.on;
   function retry(s, D) { s.over = 0; full(s); fresh(s, D); }

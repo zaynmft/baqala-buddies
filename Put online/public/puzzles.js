@@ -1,10 +1,10 @@
 (function (root, make) {
-  if (typeof module === 'object' && module.exports) module.exports = make();
-  else root.Puz = make();
-})(typeof self !== 'undefined' ? self : this, function () {
+  if (typeof module === 'object' && module.exports) module.exports = make(require('./rooms.js'));
+  else root.Puz = make(root.Rooms);
+})(typeof self !== 'undefined' ? self : this, function (Rooms) {
   const T = 16, F = 20, ROWS = 30, ACT = 128;
-  let A = null;
-  const bind = a => { A = a; };
+  let A = null; const api = {};
+  const bind = a => { A = a; Object.assign(api, a); };
   const FOOD = ['Bread', 'Chicken', 'Garlic', 'Pickle', 'Tomato', 'Chips'];
 
   const water = (b, x, w, y = F + 2) => { b.add('waters', { x, w, y }); b.fill(x, ROWS - 1, w, 1); };
@@ -16,7 +16,7 @@
     order(b, x, o, one) {
       const at = [[15, 12], [18, 15], [21, 12], [24, 15], [12, 13]].slice(0, o.k || 4);
       b.ground(x, 34);
-      gate(b, x + 28, [put(b, { t: 'order', items: at.map((q, i) => ({ x: x + q[0], y: q[1], id: i })), seqs: one ? o.seqs.slice(0, 2) : o.seqs, look: { x: x + 8, y: F }, tm: o.tm || 0 })]);
+      gate(b, x + 28, [put(b, { t: 'order', items: at.map((q, i) => ({ x: x + q[0], y: q[1], id: i })), seqs: one ? o.seqs.slice(0, 2) : o.seqs, look: { x: x + 8, y: F }, tm: o.tm || 0, rv: o.rv || 0 })]);
       return 34;
     },
     memo(b, x, o, one) {
@@ -27,7 +27,7 @@
     },
     invis(b, x, o, one) {
       const L = 9, n = o.ys.length, W = n * 4 + 1; b.ground(x, L); b.ground(x + L + W, 8); pit(b, x + L, W);
-      put(b, { t: 'invis', cells: o.ys.map((y, i) => ({ x: x + L + 2 + i * 4 - (o.off && o.off[i] || 0), y, w: 2 })), look: { x: x + 6, y: F }, end: { x: x + L + W + 1, y: F }, solo: one ? 1 : 0 });
+      put(b, { t: 'invis', cells: o.ys.map((y, i) => ({ x: x + L + 2 + i * 4 - (o.off && o.off[i] || 0), y, w: 2 })), look: { x: x + 6, y: F }, end: { x: x + L + W + 1, y: F }, solo: one ? 1 : 0, bl: o.bl || 0 });
       return L + W + 8;
     },
     dark(b, x, o, one) {
@@ -40,7 +40,7 @@
         if (g === 'l') { b.ground(q, 5); lamps.push({ x: q + 2, y: F }); q += 5; }
         if (g === 'd') { b.ground(q, 15); const P = [q + 3, q + 11].map(v => b.add('plates', { x: v, y: F, w: 2, tm: one ? 100 : undefined })); gate(b, q + 7, P.map(v => 'P' + v)); lamps.push({ x: q + 2, y: F }); q += 15; }
       }
-      b.ground(q, 8); put(b, { t: 'dark', x0: x + L - 1, x1: q + 1, at: { x: x + 7, y: F }, lamps });
+      b.ground(q, 8); put(b, { t: 'dark', x0: x + L - 1, x1: q + 1, at: { x: x + 7, y: F }, lamps, fu: o.fu || 720 });
       return q + 8 - x;
     },
     tied(b, x, o) {
@@ -78,7 +78,7 @@
     },
     wire(b, x, o, one) {
       const S = one ? 7 : 13, L = 8; b.ground(x, L + S + 9); b.hook(x + L, 15);
-      if (o.pit) { for (let i = x + L + 2; i < x + L + S - 1; i++) for (let j = F; j < ROWS; j++) b.d.tiles.delete(i + ',' + j); pit(b, x + L + 2, S - 3); }
+      if (o.pit) { for (let i = x + L + 6; i < x + L + 9; i++) for (let j = F; j < ROWS; j++) b.d.tiles.delete(i + ',' + j); pit(b, x + L + 6, 3); }
       gate(b, x + L + S + 3, [put(b, { t: 'wire', a: { x: x + L, y: 15 }, z: { x: x + L + S, y: F }, hold: o.hold || 60 })]);
       return L + S + 9;
     },
@@ -112,7 +112,7 @@
     ball(b, x, o) {
       const L = 12; let q = x + L; b.ground(x, L);
       for (const k of o.course) { if (k === 'p') { pit(b, q, 3); b.ground(q + 3, 6); q += 9; } if (k === 'u') { b.ground(q, 4); b.ground(q + 4, 5, 1, F - 2); b.ground(q + 9, 2); q += 11; } if (k === 'f') { b.ground(q, 7); q += 7; } }
-      b.ground(q, 14); gate(b, q + 8, [put(b, { t: 'ball', at: { x: x + 9, y: 15.4 }, x0: x, x1: q + 8, goal: { x: q + 3, y: 14 } })]);
+      b.ground(q, 14); gate(b, q + 8, [put(b, { t: 'ball', at: { x: x + 9, y: 15.4 }, x0: x, x1: q + 8, goal: { x: q + 3, y: 14 }, al: o.al || 0 })]);
       return q + 14 - x;
     },
     chase(b, x, o) {
@@ -135,14 +135,7 @@
     },
     kitchen(b, x, o) {
       const w = 42; b.ground(x, w); b.fill(x + 18, 0, 1, 11); b.fill(x + 18, 14, 1, 2);
-      gate(b, x + 36, [put(b, { t: 'kitchen', disp: [[7, 0], [10, 1], [13, 2]].map(q => ({ x: x + q[0], y: F, id: q[1] })), wall: x + 18, belt: { x0: x + 19, x1: x + 31 }, pan: { x: x + 33, y: F }, order: o.order, tm: o.tm || 2400 })]);
-      return w;
-    },
-    secret(b, x, o) {
-      const w = 26; b.ground(x, w); b.fill(x + 9, 0, 13, 14); b.hook(x + 6, 9);
-      for (let i = 10; i < 21; i++) for (let j = 7; j < 13; j++) b.d.tiles.delete((x + i) + ',' + j);
-      b.fill(x + 9, 9, 1, 4, 11);
-      put(b, { t: 'order', hid: 1, items: [[12, 9], [14, 11], [16, 9], [18, 11]].map((q, i) => ({ x: x + q[0], y: q[1], id: i })), seqs: [o.seq], look: null, tm: 0, chest: { x: x + 20, y: 13 }, room: { x: x + 9, y: 7, w: 12, h: 6 } });
+      gate(b, x + 36, [put(b, { t: 'kitchen', disp: [[7, 0], [10, 1], [13, 2]].map(q => ({ x: x + q[0], y: F, id: q[1] })), wall: x + 18, belt: { x0: x + 19, x1: x + 31 }, pan: { x: x + 33, y: F }, order: o.order, tm: o.tm || 2400, hd: o.hd || 0 })]);
       return w;
     }
   };
@@ -156,8 +149,10 @@
 
   const LV = s => s.P.map((p, i) => i).filter(i => !s.P[i].out && !s.P[i].wait);
   const UPL = s => LV(s).filter(i => !s.P[i].dead);
-  const role = (s, q, k = 0) => { const l = LV(s); return l.length ? l[(q.cp + k) % l.length] : -1; };
   const near = (p, q, r = 20, v = 30) => Math.abs(A.cx(p) - q.x * T - 8) < r && Math.abs(p.y + p.h - q.y * T) < v;
+  const RM = Rooms({ api, put, gate, pit, LV, UPL, near });
+  Object.assign(SEC, RM.SEC);
+  const role = (s, q, k = 0) => { const l = LV(s); return l.length ? l[(q.cp + k) % l.length] : -1; };
   const act = (s, D, q) => q.boss ? !!(s.bo && s.bo.sd) : s.cp === q.cp;
   const reader = (s, q, z) => q.hid ? -1 : role(s, q, z.r);
   function reading(s, q, z, i) {
@@ -169,7 +164,7 @@
   const INIT = {
     order: q => ({ r: 0, k: 0, ok: 0, w: 0, tm: 0, lit: q.items.map(() => 0), sh: q.own ? 0 : -1, on: 0, idle: 0 }),
     invis: q => ({ ok: 0, g: q.cells.map(() => 0) }),
-    dark: q => ({ ok: 0, by: -1, x: q.at.x * T + 8, y: q.at.y * T - 8, f: 720, lit: q.lamps.map(() => 0), dk: [0, 0, 0, 0], last: -1, cd: 0 }),
+    dark: q => ({ ok: 0, by: -1, x: q.at.x * T + 8, y: q.at.y * T - 8, f: q.fu || 720, lit: q.lamps.map(() => 0), dk: [0, 0, 0, 0], last: -1, cd: 0 }),
     tied: () => ({ ok: 0, on: 0, tl: 0 }),
     red: () => ({ ok: 0, c: [0, 0, 0, 0] }),
     body: () => ({ ok: 0, on: 0, ld: -1, t: 0 }),
@@ -185,6 +180,7 @@
     heist: q => ({ ok: 0, k: q.keys.map(() => -1), g: q.gd.map((v, i) => ({ x: (i % 2 ? v.x1 - 2 : v.x0 + 6) * T, d: i % 2 ? -1 : 1, st: 0 })), al: 0, se: [0, 0, 0, 0] }),
     kitchen: () => ({ ok: 0, k: 0, tm: 0, w: 0, h: [-1, -1, -1, -1], f: [] })
   };
+  Object.assign(INIT, RM.INIT);
   const fresh = (s, D) => { s.mid = null; s.pz = D.puz.map(q => INIT[q.t](q)); s.P.forEach(p => { p.md = -1; p.ld = 0; }); };
 
   const SH = { I: [[0, 0], [1, 0], [2, 0], [3, 0]], O: [[0, 0], [1, 0], [0, 1], [1, 1]], L: [[0, 0], [1, 0], [2, 0], [2, 1]], S: [[0, 0], [1, 0], [1, 1], [2, 1]], B: [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1]], V: [[0, 0], [0, 1], [0, 2], [0, 3]] };
@@ -199,6 +195,7 @@
       if (q.t === 'worlds') q.bl.forEach(c => { if (c.c === z.w) out.push({ x: c.x * T, y: c.y * T, w: c.w * T, h: 10, k: 'world', i }); });
       if (q.t === 'tetra') for (let r = 0; r < 14; r++) for (let a = 0; a < q.w; a++) if (z.g[r] >> a & 1) { let e = a; while (e + 1 < q.w && z.g[r] >> (e + 1) & 1) e++; out.push({ x: (q.x + a) * T, y: (F - 1 - r) * T, w: (e - a + 1) * T, h: T, k: 'tet', i }); a = e; }
       if (q.t === 'kitchen') out.push({ x: q.wall * T + 5, y: 11 * T, w: 6, h: 3 * T, k: 'net', i });
+      RM.solid(s, D, q, z, i, out);
     });
   }
 
@@ -213,16 +210,16 @@
     if (!act(s, D, q)) return []; const z = s.pz[i];
     if (q.t === 'order') return z.ok && !q.hid ? [] : q.items.map((c, j) => ({ x: c.x * T + 8, y: c.y * T + 8, j, q, z }));
     if (q.t === 'mirror') return z.ok ? [] : q.mi.map((c, j) => ({ x: c.x * T + 8, y: c.y * T + 8, j, q, z })).filter(v => !q.mi[v.j].pl);
-    return [];
+    return RM.spots(s, D, q, z);
   }
   const all = (s, D) => { const o = []; D.puz.forEach((q, i) => { for (const v of spots(s, D, q, i)) o.push(v); }); return o; };
-  const poke = (s, v, i) => v.q.t === 'order' ? press(s, v.q, v.z, v.j, i) : flip(s, v.q, v.z, v.j);
-  const targets = (s, D, out) => { for (const v of all(s, D)) out.push({ x: v.x, y: v.y, z: 1 }); };
-  function tip(s, D, p, i, R) { for (const v of all(s, D)) if ((R.zx === undefined || R.zx === v.x && R.zy === v.y) && Math.abs(R.x - v.x) < 12 && Math.abs(R.y - v.y) < 12) { poke(s, v, i); return true; } return false; }
+  const poke = (s, D, v, i) => v.q.t === 'order' ? press(s, v.q, v.z, v.j, i) : v.q.t === 'mirror' ? flip(s, v.q, v.z, v.j) : RM.poke(s, D, v, i);
+  const targets = (s, D, out) => { for (const v of all(s, D)) out.push({ x: v.x, y: v.y, z: v.mv ? 0 : 1 }); };
+  function tip(s, D, p, i, R) { for (const v of all(s, D)) if ((R.zx === undefined || R.zx === v.x && R.zy === v.y) && Math.abs(R.x - v.x) < 12 && Math.abs(R.y - v.y) < 12) { poke(s, D, v, i); return true; } return false; }
   function struck(s, D, test, pow, i) {
-    for (const v of all(s, D)) if (test(v.x, v.y, 8)) poke(s, v, i);
+    for (const v of all(s, D)) if (test(v.x, v.y, 8)) poke(s, D, v, i);
     D.puz.forEach((q, k) => {
-      if (!act(s, D, q)) return; const z = s.pz[k], p = s.P[i];
+      if (!act(s, D, q)) return; const z = s.pz[k], p = s.P[i]; if (q.t === 'hid' && q.k === 'king' && z.on && !z.ok && !z.b && test(z.x, q.f * T - 12, 12)) { z.a--; z.b = 34; z.vx = p.f * 1.5; z.g = s.t; }
       if (q.t === 'ball' && !z.ok && !z.pop && z.cd <= 0 && test(z.x, z.y, 13)) { z.on = 1; z.vx = Math.max(-2.8, Math.min(2.8, z.vx + p.f * 1.8)); z.vy = -3; z.cd = 14; z.tch |= 1 << i; }
       if (q.t === 'heist') z.g.forEach((g, j) => { if (test(g.x, q.gd[j].y * T - 13, 10)) g.st = 260; });
       if (q.t === 'boat') z.cg = z.cg.filter(c => !(c.y >= 0 && test(z.x + c.x, F * T - 10, 9)));
@@ -230,9 +227,9 @@
   }
   function use(s, D, i, ax, ay) {
     const p = s.P[i]; let did = false;
-    for (const v of all(s, D)) if (Math.abs(A.cx(p) - v.x) < 22 && Math.abs(A.cy(p) - v.y) < 28) { poke(s, v, i); return true; }
+    for (const v of all(s, D)) if (Math.abs(A.cx(p) - v.x) < 22 && Math.abs(A.cy(p) - v.y) < 28) { poke(s, D, v, i); return true; }
     D.puz.forEach((q, k) => {
-      if (did || !act(s, D, q)) return; const z = s.pz[k];
+      if (did || !act(s, D, q)) return; const z = s.pz[k]; if (RM.use(s, D, q, z, i, ax, ay)) { did = true; return; }
       if (q.t === 'order' && q.own && !z.ok && near(p, q.look)) { z.sh = -10; z.k = 0; did = true; }
       if (q.t === 'dark' && z.by === i) { const o = UPL(s).find(j => j !== i && Math.abs(A.cx(s.P[j]) - A.cx(p)) < 44 && Math.abs(s.P[j].y - p.y) < 40); if (o !== undefined) z.by = o; else { z.by = -1; z.x = A.cx(p); z.y = p.y + p.h - 8; } z.cd = 30; did = true; }
       if (q.t === 'echo' && z.who < 0 && !z.ok && near(p, q.booth)) { z.who = i; z.t = q.len; z.path = []; did = true; }
@@ -248,7 +245,7 @@
   }
 
   function blend(s, D, inp) {
-    const k = D.puz.findIndex((q, i) => q.t === 'body' && s.pz[i].on && act(s, D, q)); if (k < 0) return inp;
+    const k = D.puz.findIndex((q, i) => q.t === 'body' && s.pz[i].on && act(s, D, q)); if (k < 0) return RM.blend(s, D, inp);
     const z = s.pz[k], r = roles(s, z), o = inp.map(() => [0, 1, -1]), L = z.ld; let m = 0, a = [1, -1];
     inp.forEach((v, i) => { const R = r[i]; if (!R) return; m |= v[0] & R.m; if (R.m & 8) a = [v[1], v[2]]; });
     o[L] = [m, a[0], a[1]]; return o;
@@ -257,7 +254,7 @@
   function roles(s, z) { const l = LV(s), t = RL[l.length] || RL[1], o = []; l.forEach((i, k) => { const v = t[(k + Math.floor(z.t / 720)) % l.length]; o[i] = { m: v[0], n: v[1] }; }); return o; }
   const links = (s, D) => {
     const k = D.puz.findIndex((q, i) => q.t === 'tied' && s.pz[i].on && act(s, D, q)); if (k < 0) return null;
-    const l = UPL(s).filter(i => s.P[i].by < 0), o = []; for (let i = 1; i < l.length; i++) o.push([l[i - 1], l[i]]); return { z: s.pz[k], l: o, len: 82 };
+    const l = UPL(s).filter(i => s.P[i].by < 0), o = []; for (let i = 1; i < l.length; i++) o.push([l[i - 1], l[i]]); return { z: s.pz[k], l: o, len: 82 + Math.max(0, s.n - 2) * 9 };
   };
 
   function trace(D, dy, q, z, e) {
@@ -284,10 +281,10 @@
     invis(s, D, q, z) { z.g = q.cells.map((c, j) => UPL(s).some(i => { const p = s.P[i]; return p.y + p.h === c.y * T && p.x + p.w > c.x * T && p.x < (c.x + c.w) * T; }) ? 50 : Math.max(0, z.g[j] - 1)); if (UPL(s).some(i => s.P[i].g && near(s.P[i], q.end, 26, 4))) z.ok = 1; },
     dark(s, D, q, z) {
       if (z.cd) z.cd--; const h = z.by >= 0 ? s.P[z.by] : null;
-      if (h && (h.dead || h.out || h.wait)) { z.by = -1; const c = z.last >= 0 ? q.lamps[z.last] : q.at; z.x = c.x * T + 8 + (z.last >= 0 ? 24 : 0); z.y = c.y * T - 8; z.f = 720; }
+      if (h && (h.dead || h.out || h.wait)) { z.by = -1; const c = z.last >= 0 ? q.lamps[z.last] : q.at; z.x = c.x * T + 8 + (z.last >= 0 ? 24 : 0); z.y = c.y * T - 8; z.f = q.fu || 720; }
       if (z.by >= 0) { z.x = A.cx(h); z.y = h.y + 8; z.f = Math.max(0, z.f - 1); } else { if (!z.cd) for (const i of UPL(s)) if (Math.abs(A.cx(s.P[i]) - z.x) < 18 && Math.abs(s.P[i].y + 18 - z.y) < 22) { z.by = i; break; } }
-      q.lamps.forEach((c, j) => { if (Math.abs(z.x - c.x * T - 8) < 26 && Math.abs(z.y - c.y * T) < 60 && z.by >= 0) { if (!z.lit[j]) { z.lit[j] = 1; z.last = j; } z.f = 720; } });
-      const R = lamp(z); s.P.forEach((p, i) => { const x = A.cx(p), y = A.cy(p), safe = p.dead || p.out || p.wait || x < q.x0 * T || x > q.x1 * T || Math.hypot(x - z.x, y - z.y) < R || q.lamps.some((c, j) => z.lit[j] && Math.abs(x - c.x * T - 8) < 92); z.dk[i] = safe ? Math.max(0, z.dk[i] - 4) : z.dk[i] + 1; if (z.dk[i] > 130) { z.dk[i] = 0; p.inv = 0; A.kill(s, D, i, 'dark'); } });
+      q.lamps.forEach((c, j) => { if (Math.abs(z.x - c.x * T - 8) < 26 && Math.abs(z.y - c.y * T) < 60 && z.by >= 0) { if (!z.lit[j]) { z.lit[j] = 1; z.last = j; } z.f = q.fu || 720; } });
+      const R = lamp(z); s.P.forEach((p, i) => { const x = A.cx(p), y = A.cy(p), safe = p.dead || p.out || p.wait || x < q.x0 * T || x > q.x1 * T || Math.hypot(x - z.x, y - z.y) < R || q.lamps.some((c, j) => z.lit[j] && Math.abs(x - c.x * T - 8) < 92); z.dk[i] = safe ? Math.max(0, z.dk[i] - 4) : z.dk[i] + 1; if (z.dk[i] > (q.dk || 130)) { z.dk[i] = 0; p.inv = 0; A.kill(s, D, i, 'dark'); } });
     },
     tied(s, D, q, z) {
       const l = LV(s), u = UPL(s); if (s.n === 1) return;
@@ -298,7 +295,7 @@
     },
     red(s, D, q, z) {
       const f = phase(s, q), dy = 0; z.c = z.c.map(v => Math.max(0, v - 1)); if (f.k !== 2 || f.t < 10) return dy;
-      for (const i of UPL(s)) { const p = s.P[i], x = A.cx(p); if (x > q.x0 * T && x < q.x1 * T && (Math.abs(p.vx) > 0.4 || Math.abs(p.vy) > 0.7 || p.ds > 0)) { z.c[i] = 50; A.spawn(s, D, i); } }
+      for (const i of UPL(s)) { const p = s.P[i], x = A.cx(p); if (x > q.x0 * T && x < q.x1 * T && (Math.abs(p.vx) > 0.4 || Math.abs(p.vy) > 0.7 || p.ds > 0)) { RM.back(s, D, i, z); } }
     },
     body(s, D, q, z) {
       const l = LV(s), u = UPL(s); if (l.length < 2) return;
@@ -372,7 +369,7 @@
       if (S(nx + Math.sign(z.vx) * 12, z.y) || nx < (q.x0 + 1) * T || nx > q.x1 * T - 14) z.vx *= -0.7; else z.x = nx;
       if (z.vy < 0 && S(z.x, ny - 12)) z.vy = 0; else z.y = ny;
       if (z.on && z.vy > 0 && (S(z.x, z.y + 11) || z.y > (F + 3) * T)) { z.pop = 1; return; }
-      if (z.cd <= 0) for (const i of UPL(s)) { const p = s.P[i], dx = z.x - A.cx(p); if (Math.abs(dx) < 21 && z.y > p.y - 13 && z.y < p.y + 16) { z.on = 1; z.vy = -3.7 + Math.min(0, p.vy) * 0.12; z.vx = Math.max(-2.3, Math.min(2.3, dx * 0.045 + p.vx * 0.62)); z.cd = 12; z.tch |= 1 << i; z.hb = s.t; break; } }
+      if (z.cd <= 0) for (const i of UPL(s)) { const p = s.P[i], dx = z.x - A.cx(p); if (Math.abs(dx) < 21 && z.y > p.y - 13 && z.y < p.y + 16) { z.on = 1; z.vy = -3.7 + Math.min(0, p.vy) * 0.12; z.vx = Math.max(-2.3, Math.min(2.3, dx * 0.045 + p.vx * 0.62)); z.cd = 12; if (q.al && s.n > 1 && z.lt === i && z.tch) { z.pop = 1; z.tw = s.t; break; } z.lt = i; z.tch |= 1 << i; z.hb = s.t; break; } }
       if (Math.hypot(z.x - q.goal.x * T - 8, z.y - q.goal.y * T) < 27) { if (LV(s).every(i => z.tch >> i & 1)) z.ok = 1; else { z.vx = -1.6; z.vy = -2.6; z.no = s.t; } }
     },
     chase(s, D, q, z) {
@@ -408,6 +405,7 @@
       });
     }
   };
+  Object.assign(TICK, RM.TICK);
   const lamp = z => 74 + 70 * z.f / 720;
   const look = (s, c) => Math.sin((s.t % c.per) / c.per * Math.PI * 2) * 0.9;
   const phase = (s, q) => { const P = q.g + q.r, t = s.t % P, w = q.wn || 45; return t < q.g - w ? { k: 0, t } : t < q.g ? { k: 1, t: t - q.g + w } : { k: 2, t: t - q.g }; };
@@ -415,11 +413,11 @@
 
   const rd = v => Math.round(v * 256) / 256;
   function half(s, D) { const c = D.secs[s.cp]; if (!c || !c.parts || s.mid && s.mid.cp === s.cp) return; const x = c.parts[1].x, l = LV(s); if (l.length && l.every(i => !s.P[i].dead && s.P[i].g && A.cx(s.P[i]) > (x + 1) * T)) s.mid = { cp: s.cp, x, t: s.t }; }
-  function tick(s, D) { half(s, D); D.puz.forEach((q, i) => { if (!act(s, D, q)) return; const z = s.pz[i]; TICK[q.t](s, D, q, z); if (q.t === 'boat') { z.x = rd(z.x); z.tl = Math.round(z.tl * 4096) / 4096; z.tv = Math.round(z.tv * 65536) / 65536; for (const c of z.cg) c.x = rd(c.x); } if (q.t === 'ball') for (const k of ['x', 'y', 'vx', 'vy']) z[k] = rd(z[k]); if (q.t === 'chase') z.x = rd(z.x); if (q.t === 'heist') for (const g of z.g) g.x = rd(g.x); if (q.t === 'kitchen') for (const f of z.f) for (const k of ['x', 'y', 'vx', 'vy']) f[k] = rd(f[k]); }); }
+  function tick(s, D) { half(s, D); D.puz.forEach((q, i) => { if (!act(s, D, q)) return; const z = s.pz[i]; RM.pre(s, D, q, z); TICK[q.t](s, D, q, z); RM.round(q, z); if (q.t === 'boat') { z.x = rd(z.x); z.tl = Math.round(z.tl * 4096) / 4096; z.tv = Math.round(z.tv * 65536) / 65536; for (const c of z.cg) c.x = rd(c.x); } if (q.t === 'ball') for (const k of ['x', 'y', 'vx', 'vy']) z[k] = rd(z[k]); if (q.t === 'chase') z.x = rd(z.x); if (q.t === 'heist') for (const g of z.g) g.x = rd(g.x); if (q.t === 'kitchen') for (const f of z.f) for (const k of ['x', 'y', 'vx', 'vy']) f[k] = rd(f[k]); }); }
   function follow(s) { s.P.forEach(p => { if (p.md < 0) return; const L = s.P[p.md]; p.x = L.x; p.y = L.y + L.h - p.h; p.vx = L.vx; p.vy = L.vy; p.g = L.g; p.f = L.f; p.R.m = 0; }); }
   function place(s, D, i) {
     let o = s.mid && s.mid.cp === s.cp && !(s.bo && s.bo.st === 3) ? { x: (s.mid.x + 1) * T + i * 18, y: F * T - A.PH, m: 1 } : null; D.puz.forEach((q, k) => {
-      if (o && !o.m || s.cp !== q.cp) return; const z = s.pz && s.pz[k]; if (!z) return;
+      if (o && !o.m || s.cp !== q.cp) return; const z = s.pz && s.pz[k]; if (!z) return; if (z.sp && !z.ok) o = { x: z.sp[0] + Math.max(0, i) * 16, y: z.sp[1] - A.PH };
       if (q.t === 'boat' && (z.on || z.ok && !o) && !z.sk) o = { x: z.x + q.w * T / 2 - 8 + (i - 1.5) * 10, y: F * T - A.PH };
       if (q.t === 'dark' && !z.ok && z.by >= 0 && z.by !== i && s.P[z.by].g && !s.P[z.by].dead && A.cx(s.P[z.by]) > (q.x0 + 4) * T) { const h = s.P[z.by]; o = { x: h.x, y: h.y + h.h - A.PH }; }
       if (q.t === 'dark' && z.last >= 0 && !o) { const c = q.lamps[z.last]; o = { x: (c.x - 1) * T + i * 12, y: c.y * T - A.PH }; }
@@ -428,5 +426,5 @@
     });
     return o;
   }
-  return { bind, SEC, ROOM, FOOD, SHOW, fresh, solids, tick, targets, tip, struck, use, blend, links, follow, place, roles, reading, reader, near, act, trace, lamp, look, phase, ghost, cells, LV, UPL, role, water, gate };
+  return { bind, RM, SEC, ROOM, FOOD, SHOW, fresh, solids, tick, targets, tip, struck, use, blend, links, follow, place, roles, reading, reader, near, act, trace, lamp, look, phase, ghost, cells, LV, UPL, role, water, gate };
 });

@@ -3,7 +3,7 @@ const PuzDraw = (() => {
   let g, H, R, q1, bubble; const c8 = v => v * TT + 8;
   const COL = ['#ff5d4d', '#4cc3f5', '#8ee36b', '#ffd23f', '#ff7ad0'];
   const disc = (x, y, r, c) => AR.disc(g, Math.round(x), Math.round(y), r, c);
-  function bind(h) { H = h; g = h.g; R = h.R; q1 = h.q1; bubble = h.bubble; }
+  function bind(h) { H = h; g = h.g; R = h.R; q1 = h.q1; bubble = h.bubble; RD.bind(); }
   const see = (x, w = 20) => x + w > H.view.x - 40 && x < H.view.x + H.view.w + 40;
   const me = s => s.P[H.ME()];
   const key = () => H.coarse ? 'SWAP' : 'E';
@@ -15,11 +15,12 @@ const PuzDraw = (() => {
     else if (i === 3) { for (let k = -r; k <= r; k++) R(x - (r - Math.abs(k)), y + k, (r - Math.abs(k)) * 2 + 1, 1, col); }
     else { R(x - 1.5, y - r, 3, r * 2, col); R(x - r, y - 1.5, r * 2, 3, col); for (const a of [-1, 1]) for (let k = 1; k < r - 1; k++) { R(x + k, y + k * a, 2, 2, col); R(x - k - 1, y + k * a, 2, 2, col); } }
   }
+  const RD = RoomDraw({ P, S, AR, INK, TT, H: () => H, glyph: (...a) => glyph(...a), box: (...a) => box(...a), bar: (...a) => bar(...a), near: (...a) => near(...a), post: (...a) => post(...a), disc, me, key, crate: (...a) => crate(...a) });
   const box = (x, y, w, h, c, d) => { R(x, y, w, h, INK); R(x + 1, y + 1, w - 2, h - 2, c); if (d) R(x + 1, y + 1, w - 2, 2, d); };
   const bar = (x, y, w, u, c) => { R(x - w / 2 - 1, y - 1, w + 2, 6, INK); R(x - w / 2, y, w * Math.max(0, Math.min(1, u)), 4, c); };
   const near = (p, x, y, r = 24) => p && !p.dead && Math.abs(S.cx(p) - x) < r && Math.abs(p.y + p.h - y) < 32;
   const post = (x, y, h, c) => { R(x - 2, y - h, 4, h, INK); R(x - 1, y - h, 2, h, c); };
-  function list(x, y, seq, done, big) { const z = big ? 15 : 12, w = seq.length * z + 6; R(x - w / 2 - 1, y - 11, w + 2, 22, INK); R(x - w / 2, y - 10, w, 20, '#fff4dc'); seq.forEach((v, k) => { const X = x - w / 2 + 3 + z * (k + 0.5); if (k < done) { g.globalAlpha = 0.3; } glyph(v, X, y, big ? 5 : 4); g.globalAlpha = 1; if (k < done) R(X - 4, y, 8, 1, INK); }); }
+  function list(x, y, seq, done, big, rv) { if (rv) seq = seq.slice().reverse(); const z = big ? 15 : 12, w = seq.length * z + 6; R(x - w / 2 - 1, y - 11, w + 2, 22, INK); R(x - w / 2, y - 10, w, 20, '#fff4dc'); seq.forEach((v, k) => { const X = x - w / 2 + 3 + z * (k + 0.5); const dn = rv ? k >= seq.length - done : k < done; if (dn) { g.globalAlpha = 0.3; } glyph(v, X, y, big ? 5 : 4); g.globalAlpha = 1; if (dn) R(X - 4, y, 8, 1, INK); }); }
 
   const D1 = {
     order(q, z, s, D, t) {
@@ -37,15 +38,15 @@ const PuzDraw = (() => {
       if (q.own) { post(X, Y, 20, '#fff4dc'); box(X - 9, Y - 34, 18, 16, z.sh >= 0 ? '#ffd23f' : '#8f86a8', '#fff8'); R(X - 2, Y - 30, 3, 8, INK); R(X + 1, Y - 28, 2, 4, INK); if (near(me(s), X, Y) && z.sh === -1) bubble(X, Y - 44, key() + ': show me again', '#ffd23f'); if (z.sh !== -1) bubble(X, Y - 44, 'WATCH!', '#ffd23f'); }
       else {
         post(X - 8, Y, 24, '#fff4dc'); post(X + 8, Y, 24, '#fff4dc'); box(X - 17, Y - 42, 34, 20, '#3a3350', '#5c5470'); if (!mine) { AR.text(g, '???', X - 6, Y - 35, '#ffd23f'); }
-        if (mine) list(X, Y - 60, q.seqs[z.r], z.k, 1); else if (r >= 0 && s.P[r]) { const m = me(s), S1 = AR.SNACKS[s.P[r].k]; bubble(X, Y - 52, r === H.ME() ? 'Your turn: stand here and read' : 'Only ' + H.label(r) + ' can read this', r === H.ME() ? '#8ee36b' : S1.light || '#ffd98a'); }
+        if (mine) { list(X, Y - 60, q.seqs[z.r], z.k, 1, q.rv); if (q.rv) bubble(X, Y - 82, 'BACKWARDS!', '#ff8a7a'); } else if (r >= 0 && s.P[r]) { const m = me(s), S1 = AR.SNACKS[s.P[r].k]; bubble(X, Y - 52, r === H.ME() ? 'Your turn: stand here and read' : 'Only ' + H.label(r) + ' can read this', r === H.ME() ? '#8ee36b' : S1.light || '#ffd98a'); }
         if (q.tm && z.k > 0) bar(X, Y - 18, 34, z.tm / q.tm, z.tm < 100 ? '#ff5d4d' : '#8ee36b');
       }
       for (let k = 0; k < q.seqs.length; k++) { const a = X - q.seqs.length * 5 + k * 10 + 5; R(a - 4, Y - 14 - (q.own ? 2 : 0), 7, 7, INK); R(a - 3, Y - 13 - (q.own ? 2 : 0), 5, 5, k < z.r ? '#8ee36b' : k === z.r ? '#ffd23f' : '#5c5470'); }
     },
     invis(q, z, s, D, t) {
-      const X = c8(q.look.x), Y = q.look.y * TT, m = me(s), sight = near(m, X, Y, 26) && m.g || q.solo && s.t % 330 < 130 || H.rp();
+      const X = c8(q.look.x), Y = q.look.y * TT, m = me(s), sight = near(m, X, Y, 26) && m.g && (!q.bl || s.t % 300 < 130) || q.solo && s.t % 330 < 130 || H.rp();
       post(X, Y, 16, '#fff4dc'); R(X - 9, Y - 25, 18, 9, INK); R(X - 8, Y - 24, 7, 7, '#4cc3f5'); R(X + 1, Y - 24, 7, 7, '#4cc3f5'); R(X - 6, Y - 23, 2, 2, '#fff'); R(X + 3, Y - 23, 2, 2, '#fff');
-      if (q.solo) { if (sight) bubble(X, Y - 34, 'Remember it!', '#8ee36b'); } else if (!z.ok) bubble(X, Y - 34, sight ? 'You see it. Guide them!' : 'Stand here to see the path', sight ? '#8ee36b' : '#ffd98a');
+      if (q.solo) { if (sight) bubble(X, Y - 34, 'Remember it!', '#8ee36b'); } else if (!z.ok) bubble(X, Y - 34, sight ? 'Guide them!' : q.bl && near(m, X, Y, 26) ? 'Batteries low...' : 'Binoculars', sight ? '#8ee36b' : '#ffd98a');
       q.cells.forEach((c, j) => { const x = c.x * TT, y = c.y * TT, w = c.w * TT; if (sight) { g.globalAlpha = 0.65 + Math.sin(t * 0.15 + j) * 0.2; R(x, y, w, 9, INK); R(x + 1, y + 1, w - 2, 7, '#7be6d4'); R(x + 1, y + 1, w - 2, 2, '#fff'); g.globalAlpha = 1; } else if (z.g[j] > 0) { g.globalAlpha = Math.min(1, z.g[j] / 30); R(x, y, w, 9, INK); R(x + 1, y + 1, w - 2, 7, '#c9b8ff'); R(x + 1, y + 1, w - 2, 2, '#fff'); g.globalAlpha = 1; } });
     },
     dark(q, z, s, D, t) {
@@ -57,7 +58,7 @@ const PuzDraw = (() => {
       const X = q.x0 * TT; for (const [x, c] of [[X, '#ffd23f'], [q.x1 * TT, '#8ee36b']]) { R(x, 20 * TT - 3, 40, 3, INK); for (let k = 0; k < 40; k += 8) R(x + k + 1, 20 * TT - 2, 5, 2, c); }
       if (s.n > 1 && !z.on && !z.ok) bubble(X + 20, 20 * TT - 50, 'Everyone here to tie the rope', '#ffd23f');
       if (!z.on) return; const l = P.UPL(s).filter(i => s.P[i].by < 0);
-      for (let i = 1; i < l.length; i++) { const a = pos[l[i - 1]], b = pos[l[i]], L = Math.hypot(b[0] - a[0], b[1] - a[1]), sag = Math.max(0, 82 - L) * 0.28, hot = L > 74; for (let k = 0; k <= 22; k++) { const u = k / 22, x = a[0] + (b[0] - a[0]) * u, y = a[1] - 11 + (b[1] - a[1]) * u + Math.sin(u * Math.PI) * sag; R(q1(x) - 2, q1(y) - 2, 4, 4, INK); } for (let k = 0; k <= 22; k++) { const u = k / 22, x = a[0] + (b[0] - a[0]) * u, y = a[1] - 11 + (b[1] - a[1]) * u + Math.sin(u * Math.PI) * sag; R(q1(x) - 1, q1(y) - 1, 2, 2, hot ? '#ff5d4d' : k % 2 ? '#e8c98a' : '#b5814a'); } }
+      for (let i = 1; i < l.length; i++) { const a = pos[l[i - 1]], b = pos[l[i]], L = Math.hypot(b[0] - a[0], b[1] - a[1]), mx = 82 + Math.max(0, s.n - 2) * 9, sag = Math.max(0, mx - L) * 0.28, hot = L > mx - 8; for (let k = 0; k <= 22; k++) { const u = k / 22, x = a[0] + (b[0] - a[0]) * u, y = a[1] - 11 + (b[1] - a[1]) * u + Math.sin(u * Math.PI) * sag; R(q1(x) - 2, q1(y) - 2, 4, 4, INK); } for (let k = 0; k <= 22; k++) { const u = k / 22, x = a[0] + (b[0] - a[0]) * u, y = a[1] - 11 + (b[1] - a[1]) * u + Math.sin(u * Math.PI) * sag; R(q1(x) - 1, q1(y) - 1, 2, 2, hot ? '#ff5d4d' : k % 2 ? '#e8c98a' : '#b5814a'); } }
     },
     red(q, z, s, D, t) {
       const f = P.phase(s, q), C = ['#8ee36b', '#ffd23f', '#ff3b2a'][f.k], X = q.gx * TT, Y = 20 * TT; if (z.ok) return;
@@ -72,7 +73,7 @@ const PuzDraw = (() => {
       const w = q.w * TT, x = Math.round(z.x), y = 20 * TT; if (z.sk) { if (z.sk < 60) { g.save(); g.translate(x + w / 2, y + z.sk * 1.4); g.rotate((z.tl > 0 ? 1 : -1) * (0.2 + z.sk * 0.01)); hull(w); g.restore(); } return; }
       g.save(); g.translate(x + w / 2, y); g.rotate(z.tl * 0.13); hull(w); for (const c of z.cg) if (c.y >= 0) crate(c.x - w / 2, 0, c.l < 60 && t % 8 < 4); g.restore();
       for (const c of z.cg) if (c.y < 0) { crate(x + c.x, y + c.y); if (t % 10 < 6) { R(x + c.x - 1, y - 40, 2, 16, '#ffd23f'); R(x + c.x - 4, y - 28, 8, 2, '#ffd23f'); } }
-      const X = x + w / 2; if (Math.abs(z.tl) > 0.5 && z.on) bubble(X, y - 62, z.tl > 0 ? 'Move left!' : 'Move right!', t % 10 < 5 ? '#ff5d4d' : '#ffd23f'); else if (!z.on && !z.ok) bubble(X, y - 54, 'Everybody on board', '#ffd98a');
+      const X = x + w / 2; if (Math.abs(z.tl) > 0.6 && z.on) bubble(X, y - 62, 'It is tipping!', t % 10 < 5 ? '#ff5d4d' : '#ffd23f'); else if (!z.on && !z.ok) bubble(X, y - 54, 'Everybody on board', '#ffd98a');
     },
     wire(q, z, s, D, t, pos) {
       const X = c8(q.a.x), Y = c8(q.a.y), zx = c8(q.z.x), zy = q.z.y * TT, hot = z.on || z.ok;
@@ -131,11 +132,12 @@ const PuzDraw = (() => {
       const X = q.wall * TT; for (let y = 11 * TT; y < 14 * TT; y += 6) for (let k = 0; k < 2; k++) R(X + 5 + k * 5, y + (k ? 3 : 0), 1, 3, '#fff8'); g.globalAlpha = 0.25; R(X + 3, 16 * TT, 10, 4 * TT, '#4cc3f5'); g.globalAlpha = 1; R(X + 3, 16 * TT, 1, 64, '#c9f4ff'); R(X + 12, 16 * TT, 1, 64, '#c9f4ff'); for (let k = 0; k < 4; k++) R(X + 5 + (k % 2) * 4, 16 * TT + 6 + k * 15, 2, 6, '#fffb');
       const b0 = q.belt.x0 * TT, bw = (q.belt.x1 - q.belt.x0) * TT; R(b0, Y - 3, bw, 4, INK); for (let k = 0; k < bw; k += 10) R(b0 + (k + t * 0.35) % bw, Y - 2, 5, 2, '#8fa3b5');
       const px = c8(q.pan.x); box(px - 18, Y - 16, 36, 16, '#5c6b7a', '#8fa3b5'); R(px - 20, Y - 21, 40, 6, INK); R(px - 19, Y - 20, 38, 4, '#3a3350'); for (let k = 0; k < 4; k++) { const h = 4 + Math.abs(Math.sin(t * 0.3 + k)) * 5; R(px - 14 + k * 8, Y - 12 + 9 - h, 4, h, k % 2 ? '#ff7a1f' : '#ffd23f'); }
-      if (!z.ok) { const w = q.order.length * 16 + 8, x = px - w / 2; R(x - 1, Y - 60, w + 2, 24, INK); R(x, Y - 59, w, 22, z.w && t % 6 < 3 ? '#ff8a7a' : '#fff4dc'); q.order.forEach((v, k) => { g.globalAlpha = k < z.k ? 0.3 : 1; food(v, x + 12 + k * 16, Y - 48); g.globalAlpha = 1; if (k === z.k) { R(x + 5 + k * 16, Y - 39, 14, 2, '#e23d3d'); } }); if (z.k) bar(px, Y - 68, w - 4, z.tm / q.tm, z.tm < 500 ? '#ff5d4d' : '#8ee36b'); if (z.w) bubble(px, Y - 78, 'Wrong order!', '#ff8a7a'); }
+      if (!z.ok) { const w = q.order.length * 16 + 8, x = px - w / 2; R(x - 1, Y - 60, w + 2, 24, INK); R(x, Y - 59, w, 22, z.w && t % 6 < 3 ? '#ff8a7a' : '#fff4dc'); const hd = q.hd && s.t % 640 > 170; q.order.forEach((v, k) => { g.globalAlpha = k < z.k ? 0.3 : 1; if (hd) AR.text(g, '?', x + 10 + k * 16, Y - 51, INK); else food(v, x + 12 + k * 16, Y - 48); g.globalAlpha = 1; if (k === z.k) { R(x + 5 + k * 16, Y - 39, 14, 2, '#e23d3d'); } }); if (z.k) bar(px, Y - 68, w - 4, z.tm / q.tm, z.tm < 500 ? '#ff5d4d' : '#8ee36b'); if (z.w) bubble(px, Y - 78, 'Wrong order!', '#ff8a7a'); }
       for (const f of z.f) { if (f.sp) { g.globalAlpha = 1 - f.sp / 30; R(f.x - 8, f.y + 2, 16, 3, '#b5623a'); g.globalAlpha = 1; } else food(f.id, f.x, f.y - 4, f.b ? 0 : t * 0.2); }
       z.h.forEach((v, i) => { if (v >= 0 && s.P[i] && !s.P[i].dead) food(v, pos[i][0], pos[i][1] - 38); }); const m = me(s), h = m && z.h[H.ME()]; if (m && h >= 0 && !m.dead && !H.rp()) bubble(S.cx(m), m.y - 34, H.coarse ? 'SWAP: throw' : 'E: throw (aim with mouse)', '#ffd98a');
     }
   };
+  Object.assign(D1, RD.D1);
   function hull(w) { g.fillStyle = INK; g.beginPath(); g.moveTo(-w / 2 - 4, -1); g.lineTo(w / 2 + 4, -1); g.lineTo(w / 2 - 14, 20); g.lineTo(-w / 2 + 14, 20); g.fill(); g.fillStyle = '#b5814a'; g.beginPath(); g.moveTo(-w / 2, 1); g.lineTo(w / 2, 1); g.lineTo(w / 2 - 15, 18); g.lineTo(-w / 2 + 15, 18); g.fill(); g.fillStyle = '#e8b05c'; g.fillRect(-w / 2 - 2, 0, w + 4, 3); g.fillStyle = '#4cc3f5'; g.fillRect(-w / 2 + 6, 7, w - 12, 3); for (let k = -w / 2 + 20; k < w / 2 - 12; k += 24) { g.fillStyle = INK; g.fillRect(k - 3, 11, 6, 5); } }
   function crate(x, y, k) { x = Math.round(x); R(x - 9, y - 18, 18, 18, INK); R(x - 8, y - 17, 16, 16, k ? '#fff' : '#c98a3a'); R(x - 8, y - 17, 16, 3, '#e8b05c'); R(x - 1, y - 14, 2, 12, '#9c6422'); R(x - 6, y - 9, 12, 2, '#9c6422'); }
   function food(i, x, y, r = 0) {
@@ -147,15 +149,15 @@ const PuzDraw = (() => {
   function world(s, D, t, pos) {
     D.puz.forEach((q, i) => {
       const z = s.pz[i]; if (!z || Math.abs(s.cp - q.cp) > 1 || q.boss && !(s.bo && s.bo.sd)) return; if (!q.boss && s.cp > q.cp && q.t === 'red') return; const x0 = q.sx === undefined ? 0 : q.sx * TT; D1[q.t](q, z, s, D, t, pos);
-      if (q.t === 'order' && q.hid && inRoom(s, q)) { const X = c8(q.chest.x), Y = q.chest.y * TT; const o = z.ok; R(X - 11, Y - 14, 22, 14, INK); R(X - 10, Y - 13, 20, 12, '#b5623a'); R(X - 10, Y - 13, 20, 4, o ? '#ffe27a' : '#d98a4a'); R(X - 2, Y - 10, 4, 5, '#ffd23f'); if (o && !s.sec) bubble(X, Y - 26, 'Open it!', '#8ee36b'); if (s.sec) bubble(X, Y - 26, 'New outfit progress!', '#ffd23f'); }
+      if (q.hid && inRoom(s, q)) { const X = c8(q.chest.x), Y = q.chest.y * TT; const o = z.ok; R(X - 11, Y - 14, 22, 14, INK); R(X - 10, Y - 13, 20, 12, '#b5623a'); R(X - 10, Y - 13, 20, 4, o ? '#ffe27a' : '#d98a4a'); R(X - 2, Y - 10, 4, 5, '#ffd23f'); if (o && !s.sec) bubble(X, Y - 26, 'Open it!', '#8ee36b'); if (s.sec) bubble(X, Y - 26, 'New outfit progress!', '#ffd23f'); }
     });
   }
   let dc = null, wall = null, fade = 1;
-  function reset(s, D) { fade = 1; wall = null; hint.cp = -1; if (D.secret) { const G2 = D.g.map(v => v === 11 ? 1 : v), rm = D.puz.find(v => v.hid).room; for (let y = rm.y; y < rm.y + rm.h; y++) for (let x2 = rm.x; x2 < rm.x + rm.w; x2++) G2[y * D.W + x2] = 1; const c = AR.tiles({ ...D, g: G2 }), x = (D.secret.x + 9) * TT; wall = document.createElement('canvas'); wall.width = 13 * TT; wall.height = 14 * TT; wall.getContext('2d').drawImage(c, -x, 0); wall.X = x; } }
+  function reset(s, D) { fade = 1; wall = null; hint.cp = -1; if (D.secret) { const c0 = D.secret.cover, G2 = D.g.map(v => v === 11 ? 1 : v), rm = D.puz.find(v => v.hid).room, fill = (a, b, w, h) => { for (let y = b; y < b + h; y++) for (let x2 = a; x2 < a + w; x2++) G2[y * D.W + x2] = 1; }; fill(rm.x, rm.y, rm.w, rm.h); if (c0.y) fill(c0.x, c0.y, c0.w, c0.h); const c = AR.tiles({ ...D, g: G2 }), x = c0.x * TT; wall = document.createElement('canvas'); wall.width = c0.w * TT; wall.height = c0.h * TT; wall.getContext('2d').drawImage(c, -x, -c0.y * TT); wall.Y = c0.y * TT; wall.dr = D.secret.door; wall.X = x; } }
   function over(s, D, t, pos) {
-    if (wall) { const q = D.puz.find(v => v.hid), on = q && inRoom(s, q); fade += ((on ? 0 : 1) - fade) * 0.12; if (fade > 0.02 && see(wall.X, wall.width)) { g.globalAlpha = Math.min(1, fade); g.drawImage(wall, wall.X, 0); g.globalAlpha = 1; if (!on && t % 170 < 14) { const k = Math.sin((t % 170) / 14 * Math.PI) * 4; R(wall.X + 5, 176 - k, 1, k * 2, '#fff'); R(wall.X + 5 - k, 176, k * 2, 1, '#fff'); } } }
+    if (wall) { const q = D.puz.find(v => v.hid), on = q && inRoom(s, q); fade += ((on ? 0 : 1) - fade) * 0.12; if (fade > 0.02 && see(wall.X, wall.width)) { g.globalAlpha = Math.min(1, fade); g.drawImage(wall, wall.X, wall.Y); g.globalAlpha = 1; if (!on && t % 170 < 14) { const k = Math.sin((t % 170) / 14 * Math.PI) * 4, x = wall.dr[0] * TT + (wall.Y ? 0 : 8), y = wall.dr[1] * TT + (wall.Y ? 4 : 0); R(x, y - k, 1, k * 2, '#fff'); R(x - k, y, k * 2, 1, '#fff'); } } }
     D.puz.forEach((q, i) => {
-      const z = s.pz[i]; if (!z || s.cp !== q.cp || q.boss) return;
+      const z = s.pz[i]; if (!z || s.cp !== q.cp || q.boss) return; RD.over(q, z, s, D, t, pos);
       if (q.t === 'chase' && (z.on || z.ok && z.x > 0)) { const X = z.x; if (X > H.view.x - 60 && !z.ok) { const c = ['#7a4a22', '#a8703a', '#c98a4a']; for (let k = 0; k < 3; k++) { g.fillStyle = c[k]; g.globalAlpha = [1, 0.75, 0.4][k]; g.beginPath(); const o = k * 22 - 14; g.moveTo(H.view.x - 60, H.view.y - 10); for (let y = -10; y <= H.view.h + 20; y += 12) g.lineTo(X + o + Math.sin(y * 0.05 + t * 0.12 + k * 2) * 12 + Math.sin(y * 0.13 - t * 0.2) * 5, H.view.y + y); g.lineTo(H.view.x - 60, H.view.y + H.view.h + 20); g.fill(); } g.globalAlpha = 1; for (let k = 0; k < 5; k++) H.Fx.loop(g, 'tornado', X + Math.sin(k * 2.1 + t * 0.03) * 10, 20 * TT + 6 - k * 46, t + k * 7, { s: 1.1, a: 0.5 }); if (t % 2) H.FX.parts.push({ x: X + 10, y: H.view.y + Math.random() * H.view.h, vx: 2 + Math.random() * 3, vy: 0, g: 0, l: 20, c: '#e8b87a', z: 2, w: 6 }); } }
       if (q.t === 'dark' && !z.ok) darkness(q, z, s, t, pos);
       if (q.t === 'worlds' && z.w) { g.globalAlpha = 0.26; R(H.view.x - 10, H.view.y - 10, H.view.w + 20, H.view.h + 20, '#1b2a8a'); g.globalAlpha = 1; }
@@ -186,7 +188,7 @@ const PuzDraw = (() => {
     else { for (const d of [-1, 1]) for (let k = 0; k < 5; k++) { const w = v * 5 - k * 22; if (w < 0 || w > 300) continue; const h = 40 * Math.max(0, 1 - w / 320) + 8; R(x + d * w - 8, y + 13 - h, 16, h, INK); R(x + d * w - 7, y + 14 - h, 14, h, k % 2 ? '#ffb02e' : '#e6dcc4'); } }
     g.globalAlpha = 1; if (u < 96) { const w = Math.min(1, v / 8); H.loud(TEAM[m.k], x, y - 100, 20 * (1 + (1 - w) * 1.5), '#ffd23f', -0.04); }
   }
-  const HELP = {
+  const HELP = { ...RD.HELP,
     order: ['Only one of you sees the order. Say it out loud, the others rope or hit the shapes.', 'Read the order, then rope or hit the shapes in that order.'], memo: ['Watch the lamps, then repeat them. You can only press the ones in your colour.', 'Watch the lamps, then repeat the order.'],
     invis: ['Someone stands at the binoculars and guides the others across.', 'The path shows for a moment. Remember it.'], dark: ['Keep the lantern alive and stay close to it. E hands it over.', 'Carry the lantern. Lamps refill it.'], tied: ['You are on one rope. If one falls, everyone falls.', ''],
     red: ['Green: go. Red: do not move at all.', 'Green: go. Red: do not move at all.'], body: ['You share one body. Jobs change after a while, so keep talking.', ''], boat: ['Keep the boat level. Move against the weight.', 'Keep the boat level. Move against the weight.'],
@@ -201,6 +203,7 @@ const PuzDraw = (() => {
     D.puz.forEach((q, i) => {
       const z = s.pz[i], v = o[i]; if (!z || !v) return; const mid = (q.x0 !== undefined && q.x1 !== undefined ? (q.x0 + q.x1) / 2 : q.sx + 14) * TT + 8;
       if (z.ok && !v.ok) { const m = me(s), X = m ? S.cx(m) : mid, Y = m ? m.y : 200; Snd.play('team'); Fx.play('level', X, Y + 26, { s: 1 }); s.P.forEach(p => { if (!p.dead) Fx.play('fw', S.cx(p), p.y - 34, { s: 0.7 }); }); H.FX.say(X, Y - 26, q.hid ? 'CLICK!' : 'SOLVED!'); }
+      RD.watch(q, z, v, s, D);
       if (q.t === 'order') { q.items.forEach((c2, j) => { if (z.lit[j] > (v.lit[j] || 0)) { Snd.play(z.w ? 'zap' : 'coin'); Fx.play(z.w ? 'static' : 'hit', c8(c2.x), c8(c2.y), { s: 0.7 }); } }); if (z.w > v.w && z.w > 30) { Snd.play('warn'); H.FX.shake = 6; } if (q.own && z.sh >= 0 && Math.floor(z.sh / P.SHOW) !== Math.floor(v.sh / P.SHOW)) Snd.play('tick3'); if (z.r > v.r) Snd.play('check'); }
       if (q.t === 'dark') { if (z.by !== v.by && z.by >= 0) Snd.play('sip'); z.lit.forEach((a, j) => { if (a && !v.lit[j]) { Snd.play('charge'); Fx.play('flag', c8(q.lamps[j].x), q.lamps[j].y * TT - 40); } }); }
       if (q.t === 'tied' && z.on && !v.on) Snd.play('friend'); if (q.t === 'body' && z.on !== v.on) { Snd.play('grow'); const L = s.P[z.ld]; if (L) Fx.play('poof', S.cx(L), L.y + L.h, { s: 1.5 }); } if (q.t === 'body' && z.on && z.t % 720 < v.t % 720) { Snd.play('swap'); H.FX.shake = 5; }
@@ -221,9 +224,9 @@ const PuzDraw = (() => {
     if (s.bo && pv.bo) { const b = s.bo, v = pv.bo; if (b.sd && !v.sd) { Snd.play('charge'); Snd.play('roar'); H.FX.shake = 16; Fx.play('flash', b.x, b.y, { s: 2 }); H.big('SHIELD UP! SOLVE THE PUZZLE!'); } if (!b.sd && v.sd && b.st === 3) { Snd.play('smash'); H.FX.shake = 26; for (let k = 0; k < 5; k++) Fx.play('shatter', b.x - 40 + k * 20, b.y - 20 + (k % 2) * 20, { d: k * 4, v: 1.6 }); H.big('SHIELD BROKEN! HIT IT!'); } if (b.tink !== v.tink && b.tink && s.t % 8 === 0) { Snd.play('clink'); } }
     return { z: snap(s) };
   }
-  const snap = s => s.pz.map(z => ({ ...z, lit: z.lit ? z.lit.slice() : 0, m: z.m ? z.m.slice() : 0, c: z.c && z.c.slice ? z.c.slice() : z.c, k: z.k && z.k.slice ? z.k.slice() : z.k, st: z.g && z.g[0] && z.g[0].st !== undefined ? z.g.map(a => a.st) : 0, cn: z.cg ? z.cg.filter(c => c.y >= 0).length : 0, f: z.f && z.f.length !== undefined ? z.f.length : z.f, sp: z.f && z.f.filter ? z.f.filter(a => a.sp).length : 0, path: 0 }));
+  const snap = s => s.pz.map(z => ({ ...z, lit: z.lit ? z.lit.slice() : 0, l: z.l && z.l.slice ? z.l.slice() : z.l, hl: z.h && z.h.length || 0, m: z.m ? z.m.slice() : 0, c: z.c && z.c.slice ? z.c.slice() : z.c, k: z.k && z.k.slice ? z.k.slice() : z.k, st: z.g && z.g[0] && z.g[0].st !== undefined ? z.g.map(a => a.st) : 0, cn: z.cg ? z.cg.filter(c => c.y >= 0).length : 0, f: z.f && z.f.length !== undefined ? z.f.length : z.f, sp: z.f && z.f.filter ? z.f.filter(a => a.sp).length : 0, path: 0 }));
   function ghosts(s, D, t) { D.puz.forEach((q, i) => { if (q.t !== 'echo' || s.cp !== q.cp) return; const v = P.ghost(q, s.pz[i]); if (!v) return; g.globalAlpha = 0.45 + Math.sin(t * 0.2) * 0.08; AR.character(g, { k: s.P[0].k, x: v.x + 8, y: v.y + 26, t }); g.globalAlpha = 0.3; R(v.x - 2, v.y - 4, 20, 32, '#c98aff'); g.globalAlpha = 1; bubble(v.x + 8, v.y - 12, 'echo', '#e0b8ff'); }); }
-  function pan(s, D) { const m = me(s); if (!m) return 0; for (let i = 0; i < D.puz.length; i++) { const q = D.puz[i]; if (q.t === 'invis' && s.cp === q.cp && !s.pz[i].ok && near(m, c8(q.look.x), q.look.y * TT, 26)) return Math.min(q.cells.length * 32, 200); } return 0; }
+  function pan(s, D) { const m = me(s); if (!m) return 0; for (let i = 0; i < D.puz.length; i++) { const q = D.puz[i]; if (q.t === 'invis' && s.cp === q.cp && !s.pz[i].ok && near(m, c8(q.look.x), q.look.y * TT, 26)) return Math.min(q.cells.length * 32, 200); if (s.cp === q.cp) { const v = RD.pan(s, q, s.pz[i]); if (v) return v; } } return 0; }
   function poster(q, X, Y) { list(X + 59, Y - 12, q.seq, 0, 1); }
-  return { bind, world, over, watch, reset, ghosts, pan, poster, glyph: (G2, i, x, y, r) => glyph(i, x, y, r), HELP, TEAM };
+  return { flip: RD.flip, bind, world, over, watch, reset, ghosts, pan, poster, glyph: (G2, i, x, y, r) => glyph(i, x, y, r), HELP, TEAM };
 })();
